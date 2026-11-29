@@ -13,7 +13,7 @@ import { journeyMotion } from './state/motion'
 
 function parseHash() {
   if (location.hash === '#/explore') return { story: false, chapter: 0 }
-  const match = location.hash.match(/^#\/story\/([1-5])$/)
+  const match = location.hash.match(/^#\/story\/([1-6])$/)
   return { story: true, chapter: match ? Number(match[1]) : 0 }
 }
 
