@@ -1,18 +1,19 @@
 import { useEffect, useRef } from 'react'
-import storyUrl from './chapters/Pages_1-5.html?url'
+import storyUrl from './chapters/Pages_1-6.html?url'
 import introUrl from './Intro.html?url'
 import styles from './Presentation.module.css'
 
-/** Part 1 발표. `chapters/Pages_1-5.html` 한 파일에 다섯 페이지가 하나의 스크롤로 이어져 있습니다. */
+/** Part 1 발표. `chapters/Pages_1-6.html` 한 파일에 여섯 페이지가 하나의 스크롤로 이어져 있습니다. 5페이지 터널이 끝나면 6페이지로 자동으로 넘어갑니다. */
 export const storyPages = [
   { title: '음반 산업 매출', anchor: '#overview' },
   { title: '국가별 성장률', anchor: '#market-position' },
   { title: '곡 수와 장르 수', anchor: '#catalog-position' },
   { title: '재생횟수 분포', anchor: '#distribution-position' },
   { title: '추천 알고리즘의 한계', anchor: '#recommendation-position' },
+  { title: '탐색 도구의 필요성', anchor: '#page6' },
 ]
 
-/** 발표 페이지를 전체 화면으로 띄웁니다. `page`는 목차에서 고른 페이지 번호(1–5)입니다. 0은 `IntroPage`가 그립니다. */
+/** 발표 페이지를 전체 화면으로 띄웁니다. `page`는 목차에서 고른 페이지 번호(1–6)입니다. 0은 `IntroPage`가 그립니다. */
 export function StoryPages({ page }: { page: number }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const first = useRef(page)
