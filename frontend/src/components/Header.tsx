@@ -4,6 +4,7 @@ import { Icon } from './Icon'
 import { SoundToggle } from './SoundToggle'
 import { storyPages } from '../presentation/StoryPages'
 import { methodSlides } from '../presentation/method/MethodSlides'
+import { appendixSlides } from '../presentation/appendix/AppendixSlides'
 import type { Part } from '../App'
 import styles from './Interface.module.css'
 
@@ -19,9 +20,12 @@ export function Header({ part, chapter }: { part: Part; chapter: number }) {
     if (!open) return
     const outside = (event: PointerEvent) => { if (!menu.current?.contains(event.target as Node)) setOpen(false) }
     const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') { setOpen(false); trigger.current?.focus() } }
+    // A click inside the Appendix slides (an iframe) never reaches this document; it only blurs the window.
+    const blur = () => setOpen(false)
     document.addEventListener('pointerdown', outside)
     document.addEventListener('keydown', escape)
-    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
+    window.addEventListener('blur', blur)
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); window.removeEventListener('blur', blur) }
   }, [open])
   return <header className={styles.header}>
     <div className={styles.headerIdentity}>
@@ -44,6 +48,10 @@ export function Header({ part, chapter }: { part: Part; chapter: number }) {
         <a href="#/method" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={part === 'method' && chapter === 0 ? 'page' : undefined}>Part 3 · 데이터와 방법</a>
         <ol className={styles.chapterNav}>
           {methodSlides.slice(1).map((item, index) => <li key={item.title}><a href={`#/method/${index + 1}`} onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={part === 'method' && chapter === index + 1 ? 'page' : undefined}><span>{String(index + 1).padStart(2, '0')}</span>{item.title}</a></li>)}
+        </ol>
+        <a href="#/appendix" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={part === 'appendix' && chapter === 0 ? 'page' : undefined}>Appendix · Part 1 시각화</a>
+        <ol className={styles.chapterNav}>
+          {appendixSlides.slice(1).map((item, index) => <li key={item.title}><a href={`#/appendix/${index + 1}`} onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={part === 'appendix' && chapter === index + 1 ? 'page' : undefined}><span>{item.no}</span>{item.title}</a></li>)}
         </ol>
         <details className={styles.menuDetails}><summary>사용법</summary>
           <p>인트로는 아래로 스크롤하거나 방향키를 누르면 넘어갑니다. 발표는 아래로 스크롤하면 이어지고, 위로 스크롤하면 이전 내용으로 돌아갑니다. 햄버거 메뉴의 목차에서 파트와 페이지를 선택할 수 있습니다.</p>
