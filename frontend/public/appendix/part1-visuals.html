@@ -585,12 +585,7 @@ function renderCover() {
   if (pageEl) pageEl.hidden = true;
   if (summaryEl) summaryEl.hidden = true;
   if (!coverEl) {
-    slideRoot.insertAdjacentHTML('beforeend', `<div class="cover">
-      <p class="eyebrow">APPENDIX</p>
-      <h1>별 하나하나의<br><em>근거.</em></h1>
-      <p class="coverLede">Part 1 여섯 페이지가 어떤 데이터를 어떤 단위로 그렸는지, 왜 그렇게 그렸는지 페이지별로 정리함. 각 장에서 실제 페이지를 직접 조작해 볼 수 있음.</p>
-      <ol class="coverList"><li><span>01</span>데이터</li><li><span>02</span>표시 단위</li><li><span>03</span>왜 이렇게</li><li><span>04</span>밝혀 둘 점</li></ol>
-    </div>`);
+    slideRoot.insertAdjacentHTML('beforeend', `<div class="cover"><h1>Appendix</h1></div>`);
     coverEl = slideRoot.lastElementChild;
   }
   coverEl.hidden = false;
