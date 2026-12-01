@@ -14,12 +14,12 @@ import { journeyMotion } from './state/motion'
 
 export type Part = 'story' | 'explore' | 'method'
 
-/** Part 1 발표 `#/story[/1–5]`, Part 2 탐색 `#/explore`, Part 3 방법 `#/method[/n]`. */
+/** Part 1 발표 `#/story[/1–6]`, Part 2 탐색 `#/explore`, Part 3 방법 `#/method[/n]`. */
 function parseHash(): { part: Part; chapter: number } {
   if (location.hash === '#/explore') return { part: 'explore', chapter: 0 }
   const method = location.hash.match(/^#\/method(?:\/(\d+))?$/)
   if (method) return { part: 'method', chapter: Math.min(Number(method[1] ?? 0), methodSlides.length - 1) }
-  const match = location.hash.match(/^#\/story\/([1-5])$/)
+  const match = location.hash.match(/^#\/story\/([1-6])$/)
   return { part: 'story', chapter: match ? Number(match[1]) : 0 }
 }
 
