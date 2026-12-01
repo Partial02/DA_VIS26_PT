@@ -9,21 +9,24 @@ import { Header } from './components/Header'
 import { Explore } from './components/Explore'
 import { IntroPage, StoryPages } from './presentation/StoryPages'
 import { MethodSlides, methodSlides } from './presentation/method/MethodSlides'
+import { AppendixSlides, appendixSlides } from './presentation/appendix/AppendixSlides'
 import { useReducedMotion } from './state/useReducedMotion'
 import { journeyMotion } from './state/motion'
 
-export type Part = 'story' | 'explore' | 'method'
+export type Part = 'story' | 'explore' | 'method' | 'appendix'
 
 /** Part 1 발표 `#/story[/1–6]`, Part 2 탐색 `#/explore`, Part 3 방법 `#/method[/n]`. */
 function parseHash(): { part: Part; chapter: number } {
   if (location.hash === '#/explore') return { part: 'explore', chapter: 0 }
+  const appendix = location.hash.match(/^#\/appendix(?:\/(\d+))?$/)
+  if (appendix) return { part: 'appendix', chapter: Math.min(Number(appendix[1] ?? 0), appendixSlides.length - 1) }
   const method = location.hash.match(/^#\/method(?:\/(\d+))?$/)
   if (method) return { part: 'method', chapter: Math.min(Number(method[1] ?? 0), methodSlides.length - 1) }
   const match = location.hash.match(/^#\/story\/([1-6])$/)
   return { part: 'story', chapter: match ? Number(match[1]) : 0 }
 }
 
-const partOrder: Record<Part, number> = { story: 0, explore: 1, method: 2 }
+const partOrder: Record<Part, number> = { story: 0, explore: 1, method: 2, appendix: 3 }
 
 function Experience({ route }: { route: ReturnType<typeof parseHash> }) {
   const reduced = useReducedMotion()
@@ -34,7 +37,10 @@ function Experience({ route }: { route: ReturnType<typeof parseHash> }) {
   const drift = useRef({ depth: 0 })
   useLayoutEffect(() => {
     const previous = current.current
-    if (previous.part === route.part && previous.chapter === route.chapter) {
+    // Appendix slides change inside their own page, so moving between them needs no fade.
+    if (previous.part === route.part && (previous.chapter === route.chapter || route.part === 'appendix')) {
+      current.current = route
+      setDisplayed(route)
       gsap.set(stage.current, { opacity: 1 })
       setChanging(false)
       return
@@ -58,7 +64,8 @@ function Experience({ route }: { route: ReturnType<typeof parseHash> }) {
     <Header part={displayed.part} chapter={displayed.chapter} />
     <div ref={stage} className="routeStage" inert={changing} aria-busy={changing}>
       {displayed.part === 'story' ? displayed.chapter === 0 ? <IntroPage /> : <StoryPages page={displayed.chapter} />
-        : displayed.part === 'method' ? <MethodSlides slide={displayed.chapter} /> : <Explore />}
+        : displayed.part === 'method' ? <MethodSlides slide={displayed.chapter} />
+        : displayed.part === 'appendix' ? <AppendixSlides slide={displayed.chapter} /> : <Explore />}
     </div>
   </div>
 }
