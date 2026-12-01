@@ -585,7 +585,7 @@ function renderCover() {
   if (pageEl) pageEl.hidden = true;
   if (summaryEl) summaryEl.hidden = true;
   if (!coverEl) {
-    slideRoot.insertAdjacentHTML('beforeend', `<div class="cover"><h1>Appendix</h1></div>`);
+    slideRoot.insertAdjacentHTML('beforeend', `<div class="cover"><h1><em>Appendix</em></h1></div>`);
     coverEl = slideRoot.lastElementChild;
   }
   coverEl.hidden = false;
