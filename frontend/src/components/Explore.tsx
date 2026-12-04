@@ -49,7 +49,7 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
   // Inside a subgenre, the dock flips between the playlist and the genre × instrument picker.
   const [picking, setPicking] = useState(saved?.picking ?? false)
   const dockRef = useRef<HTMLElement>(null)
-  const [dockWidth, setDockWidth] = useState(saved?.dockWidth ?? 440)
+  const [dockWidth, setDockWidth] = useState(saved?.dockWidth ?? 360)
   const resizeStart = useRef<{ x: number; width: number } | null>(null)
   const [mapBounds, setMapBounds] = useState<Position[] | null>(null)
   const toolbar = useRef<HTMLElement>(null)
@@ -136,7 +136,7 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
     { id: 'visits', icon: 'history', label: '방문 기록' },
   ] as const
   const activeTool = tools.find(tool => tool.id === activePanel)
-  const clampWidth = (width: number, main: Element) => Math.max(380, Math.min(main.getBoundingClientRect().width * .6, width))
+  const clampWidth = (width: number, main: Element) => Math.max(320, Math.min(main.getBoundingClientRect().width * .6, width))
   return <main ref={root} className={styles.explorer} data-tour={tour ? true : undefined} data-tour-subtitle={scene?.subtitle ? true : undefined} data-tour-cinematic={scene?.cinematic} data-panel={activePanel ?? undefined} data-traveling={transitioning} data-system={Boolean(subgenre)} data-dock={dockOpen} data-map={mapOpen}
     style={{ '--dock-width': `${dockWidth}px` } as CSSProperties}>
     {webgl ? <Suspense fallback={<div className={styles.sceneLoading}>GATHERING THE STARS<span /></div>}><Scene tourScene={scene} visitedRegions={tour?.visitedRegions} bookmark={snapshot} reduced={reduced} onUnavailable={() => setWebgl(false)} onBoundsChange={setMapBounds} zoomRef={zoom} /></Suspense>
@@ -171,7 +171,7 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
         {activePanel === 'visits' && <VisitPanel />}
       </div>
     </LiquidGlass>}
-    {dockOpen && <LiquidGlass as="aside" id="recommendationDock" elementRef={dockRef} className={styles.rightDock} strength={.6} data-tour-dock-entrance={scene?.dockEntrance || undefined}
+    {dockOpen && <LiquidGlass as="aside" id="recommendationDock" elementRef={dockRef} className={styles.rightDock} strength={.4} data-tour-dock-entrance={scene?.dockEntrance || undefined}
       aria-label={subgenre ? '세부장르 재생목록과 추천' : '범주 선택과 세부장르 추천'} inert={Boolean(subgenre) && transitioning}
       onKeyDown={event => {
         if (event.key !== 'Escape' || (event.target as Element).closest('dialog')) return

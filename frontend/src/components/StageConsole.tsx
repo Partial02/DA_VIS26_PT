@@ -144,12 +144,12 @@ function RankRow({ result, rank, onChoose }: { result: RecommendationTarget; ran
   </button>
 }
 
-/** Orbs shown per genre before the "+n" orb (one line at the default panel width). */
+/** Orbs shown per genre before the "+n" orb. */
 const FIRST_ORBS = 6
 
-/** Orb diameter in px: area grows with the share of the genre's songs using the session. */
-function orbSize(rate: number) {
-  return Math.round(22 + 30 * Math.sqrt(Math.min(1, rate)))
+/** Orb diameter as a share of its slot: larger orbs represent more-used instruments. */
+function orbSizePercent(rate: number) {
+  return (22 + 30 * Math.sqrt(Math.min(1, rate))) / 52 * 100
 }
 
 /**
@@ -197,11 +197,11 @@ export function BubblePicker() {
             const session = sessions[category.session]
             const on = picked.has(id)
             return <button key={id} className={styles.orbButton} aria-pressed={on}
-              style={{ '--size': `${orbSize(category.rate)}px`, '--lift': liftStrength(category.lift), '--i': i } as CSSProperties}
+              style={{ '--size': `${orbSizePercent(category.rate)}%`, '--lift': liftStrength(category.lift), '--i': i } as CSSProperties}
               aria-label={`${genre.name} × ${session.name}, 장르 곡의 ${Math.round(category.rate * 100)}%, 평균의 ${category.lift.toFixed(1)}배, ${on ? '담김' : '담기'}`}
               onPointerEnter={() => setHover(id)} onFocus={() => setHover(id)} onBlur={() => setHover(null)}
               onClick={() => dispatch({ type: 'toggleCell', id })}>
-              <span className={styles.orb}><SessionGlyph session={session.key} size={13} /></span>
+              <span className={styles.orbSlot}><span className={styles.orb}><SessionGlyph session={session.key} size={13} /></span></span>
               <span className={styles.orbName}>{shortSessionName(session.name)}</span>
             </button>
           })}
@@ -209,12 +209,13 @@ export function BubblePicker() {
             style={{ '--i': visible.length } as CSSProperties}
             aria-label={all ? `${genre.name} 드문 악기 접기` : `${genre.name} 악기 ${hidden}개 더 보기`}
             onClick={() => setExpanded(previous => { const next = new Set(previous); if (all) next.delete(genreId); else next.add(genreId); return next })}>
-            <span className={styles.orb}>{all ? '−' : `+${hidden}`}</span><span className={styles.orbName}>{all ? '접기' : '더 보기'}</span>
+            <span className={styles.orbSlot}><span className={styles.orb}>{all ? '−' : `+${hidden}`}</span></span>
+            <span className={styles.orbName}>{all ? '접기' : '더 보기'}</span>
           </button>}</div>
         </section>
       })}</div>
     </fieldset>}
-    <p className={styles.pickerStats} aria-live="polite">{info && <>
+    <p className={styles.pickerStats} aria-live="polite">{open.length === 0 ? '장르를 고르고 악기를 담으면 세부장르를 추천해요.' : info && <>
       <b style={{ color: catalog.genreById.get(info.genreId)!.color }}>{shortGenreName(catalog.genreById.get(info.genreId)!.name)}</b> × {sessions[info.session].name} · 장르 곡의 {Math.round(info.rate * 100)}%가 사용 · 전체 평균의 {info.lift.toFixed(1)}배
     </>}</p>
   </div>
@@ -226,7 +227,7 @@ export function StageConsole({ onChoose, perPage = 6, showTable }: { onChoose?: 
   const empty = !state.selection.length && !state.pickedGenres.length
   return <div className={styles.stageConsole}>
     <section aria-labelledby="pickHeading">
-      <div className={styles.stageHeader}><h3 id="pickHeading" className={styles.panelSectionTitle}><Icon name="grid" size={14} />선택한 조합{state.selection.length > 0 && <small>· {state.selection.length}칸</small>}</h3>
+      <div className={styles.stageHeader}><h3 id="pickHeading" className={styles.panelSectionTitle}>무엇을 듣고 싶나요?{state.selection.length > 0 && <small>· {state.selection.length}칸</small>}</h3>
         <button className={styles.inlineAction} onClick={() => dispatch({ type: 'clearSelection' })} disabled={empty}>비우기</button></div>
       <BubblePicker />
     </section>
