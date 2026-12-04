@@ -81,17 +81,9 @@ export function CategoryTable() {
         </div>
       })}
     </div>
-    {bubbles ? <div className={styles.heatLegend} aria-hidden="true">
-      <span className={styles.bubbleKey}><i style={{ width: 5 }} /><i style={{ width: 12 }} /></span><span>원 크기 = 장르 곡 중 사용 비율</span>
-      <span className={styles.bubbleKey}><i style={{ opacity: .3 }} /><i /></span><span>진하기 = 다른 장르보다 유독 많이 씀</span>
-      <small>크고 진한 원이 그 장르를 대표하는 악기예요</small>
-    </div> : <div className={styles.heatLegend} aria-hidden="true">
-      <span>드물게 씀</span><i /><span>자주 씀</span>
-      <small>칸이 진할수록 그 장르 곡에서 그 악기가 자주 쓰여요</small>
-    </div>}
-    <p className={styles.cellInfo} aria-live="polite">{info && infoGenre
-      ? <><b style={{ color: infoGenre.color }}>{shortGenreName(infoGenre.name)}</b> × {sessions[info.session].name} · {info.tracks}곡 · 장르 곡의 {Math.round(info.rate * 100)}%가 사용 · 전체 평균의 {info.lift.toFixed(1)}배<small>{info.instruments.join(', ')}</small></>
-      : <>칸을 누르면 그 장르 × 악기 조합이 담겨요. 행·열 머리를 누르면 한 줄 전체가 담겨요.</>}</p>
+    <p className={styles.cellInfo} aria-live="polite">{info && infoGenre && <>
+      <b style={{ color: infoGenre.color }}>{shortGenreName(infoGenre.name)}</b> × {sessions[info.session].name} · {info.tracks}곡 · 장르 곡의 {Math.round(info.rate * 100)}%가 사용 · 전체 평균의 {info.lift.toFixed(1)}배<small>{info.instruments.join(', ')}</small>
+    </>}</p>
   </div>
 }
 
@@ -119,8 +111,9 @@ export function SubgenreRanking({ perPage = 6, onChoose }: { perPage?: number; o
   useEffect(() => { setPage(0) }, [selectionKey])
   const pages = Math.max(1, Math.ceil(ranked.length / perPage))
   const current = Math.min(page, pages - 1)
-  if (!ranked.length) return <p className={styles.stageEmpty}>장르를 고르고 악기 구슬을 누르면 어울리는 세부장르가 점수 순으로 떠요.</p>
-  return <>
+  if (!ranked.length) return null
+  return <section aria-labelledby="rankHeading">
+    <h3 id="rankHeading" className={styles.panelSectionTitle}><Icon name="star" size={14} />세부장르 추천</h3>
     <ol className={styles.rankList} start={current * perPage + 1}>{ranked.slice(current * perPage, (current + 1) * perPage).map((result, i) =>
       <li key={result.subgenreId}><RankRow result={result} rank={current * perPage + i + 1} onChoose={() => { choose(result); onChoose?.() }} /></li>)}</ol>
     {pages > 1 && <nav className={styles.pager} aria-label="세부장르 추천 페이지">
@@ -128,7 +121,7 @@ export function SubgenreRanking({ perPage = 6, onChoose }: { perPage?: number; o
       <span>{current + 1} / {pages}</span>
       <button onClick={() => setPage(current + 1)} disabled={current >= pages - 1} aria-label="다음 페이지">›</button>
     </nav>}
-  </>
+  </section>
 }
 
 /** One ranked subgenre: name, signature orbs and score; the meta line names the signature instruments, matches lit. */
@@ -139,7 +132,8 @@ function RankRow({ result, rank, onChoose }: { result: RecommendationTarget; ran
   const signature = useSignature(subgenre.id)
   const picked = usePickedSessions()
   const percent = Math.round(result.score * 100)
-  return <button className={styles.rankRow} style={{ '--genre-color': genre.color } as CSSProperties} onClick={onChoose}
+  return <button className={styles.rankRow} data-subgenre-pick={subgenre.id} data-tour-anchor={rank === 1 ? 'top-subgenre-pick' : undefined}
+    style={{ '--genre-color': genre.color } as CSSProperties} onClick={onChoose}
     aria-label={`${rank}위 ${subgenre.name}, ${genre.name}, ${subgenre.trackIds.length}곡, 점수 ${percent}${signature.length ? `, 대표 악기 ${signature.map(s => s.name).join(', ')}` : ''}. 이 세부장르로 이동`}>
     <span className={styles.rankName}><i className={styles.rankDot} aria-hidden="true" />{subgenre.name}</span>
     <SignatureOrbs signature={signature} picked={picked} min={15} span={7} />
@@ -176,12 +170,9 @@ export function BubblePicker() {
   const open = [...state.pickedGenres].reverse().concat(genres.map(g => g.id).filter(id => holding.has(id) && !state.pickedGenres.includes(id)))
   const isOpen = (genreId: string) => open.includes(genreId)
   const info = hover !== null ? categories[hover] : null
-  const hint = !open.length ? '장르를 고르면 그 장르의 악기 구슬이 나와요.'
-    : !state.selection.length ? '구슬을 눌러 듣고 싶은 악기를 담아 보세요. 크고 진한 구슬이 그 장르의 대표 악기예요.'
-    : `${state.selection.length}개 담았어요. 아래 추천에서 바로 떠날 수 있어요.`
   return <div className={styles.chipPicker}>
     <fieldset>
-      <legend><b>1</b> 어떤 장르?</legend>
+      <legend><b>1</b> 장르</legend>
       <div className={styles.chipRow}>{genres.map(genre =>
         <button key={genre.id} className={styles.chip} aria-pressed={isOpen(genre.id)} title={genre.name}
           style={{ '--genre-color': genre.color } as CSSProperties} onClick={() => dispatch({ type: 'pickGenre', genreId: genre.id, rowIds: rowIds(genre.id) })}>
@@ -189,8 +180,7 @@ export function BubblePicker() {
         </button>)}</div>
     </fieldset>
     {open.length > 0 && <fieldset>
-      <legend><b>2</b> 어떤 악기?
-        <span className={styles.orbLegend} aria-hidden="true"><i style={{ width: 6 }} /><i style={{ width: 12 }} />크기 = 자주 씀<i style={{ opacity: .35 }} /><i />진하기 = 이 장르만의 색</span></legend>
+      <legend><b>2</b> 악기</legend>
       <div className={styles.orbRows} onPointerLeave={() => setHover(null)}>{open.map(genreId => {
         const genre = catalog.genreById.get(genreId)!
         const cells = rowIds(genreId).toSorted((a, b) => categories[b].rate - categories[a].rate)
@@ -224,9 +214,9 @@ export function BubblePicker() {
         </section>
       })}</div>
     </fieldset>}
-    <p className={styles.pickerHint} aria-live="polite">{info
-      ? <><b style={{ color: catalog.genreById.get(info.genreId)!.color }}>{shortGenreName(catalog.genreById.get(info.genreId)!.name)}</b> × {sessions[info.session].name} · 장르 곡의 {Math.round(info.rate * 100)}%가 사용 · 전체 평균의 {info.lift.toFixed(1)}배</>
-      : hint}</p>
+    <p className={styles.pickerStats} aria-live="polite">{info && <>
+      <b style={{ color: catalog.genreById.get(info.genreId)!.color }}>{shortGenreName(catalog.genreById.get(info.genreId)!.name)}</b> × {sessions[info.session].name} · 장르 곡의 {Math.round(info.rate * 100)}%가 사용 · 전체 평균의 {info.lift.toFixed(1)}배
+    </>}</p>
   </div>
 }
 
@@ -236,16 +226,13 @@ export function StageConsole({ onChoose, perPage = 6, showTable }: { onChoose?: 
   const empty = !state.selection.length && !state.pickedGenres.length
   return <div className={styles.stageConsole}>
     <section aria-labelledby="pickHeading">
-      <div className={styles.stageHeader}><h3 id="pickHeading">무엇을 듣고 싶나요? {state.selection.length > 0 && <span>{state.selection.length}칸</span>}</h3>
+      <div className={styles.stageHeader}><h3 id="pickHeading" className={styles.panelSectionTitle}><Icon name="grid" size={14} />선택한 조합{state.selection.length > 0 && <small>· {state.selection.length}칸</small>}</h3>
         <button className={styles.inlineAction} onClick={() => dispatch({ type: 'clearSelection' })} disabled={empty}>비우기</button></div>
       <BubblePicker />
     </section>
-    <section aria-labelledby="rankHeading">
-      <h3 id="rankHeading">세부장르 추천</h3>
-      <SubgenreRanking perPage={perPage} onChoose={onChoose} />
-    </section>
+    <SubgenreRanking perPage={perPage} onChoose={onChoose} />
     <details className={styles.tableDetails} open={showTable || undefined} data-tour-anchor="table">
-      <summary>장르 × 악기 표 자세히 보기 <span>칸 하나씩 고르기</span></summary>
+      <summary>장르 × 악기 표</summary>
       <CategoryTable />
     </details>
   </div>
