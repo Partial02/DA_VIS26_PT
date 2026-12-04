@@ -177,7 +177,7 @@ export function BubblePicker() {
   const open = [...state.pickedGenres].reverse().concat(genres.map(g => g.id).filter(id => holding.has(id) && !state.pickedGenres.includes(id)))
   const isOpen = (genreId: string) => open.includes(genreId)
   const info = hover !== null ? categories[hover] : null
-  const hint = !open.length ? '장르를 고르면 그 장르의 악기 구슬이 나와요.'
+  const hint = !open.length ? '구슬 크기는 그 장르에서 자주 쓰는 정도, 진하기는 그 장르만의 색을 뜻해요.'
     : !state.selection.length ? '구슬을 눌러 듣고 싶은 악기를 담아 보세요. 크고 진한 구슬이 그 장르의 대표 악기예요.'
     : `${state.selection.length}개 담았어요. 아래 추천에서 바로 떠날 수 있어요.`
   return <div className={styles.chipPicker}>
@@ -189,10 +189,12 @@ export function BubblePicker() {
           <i className={styles.chipDot} aria-hidden="true" />{shortGenreName(genre.name)}
         </button>)}</div>
     </fieldset>
-    {open.length > 0 && <fieldset>
+    <fieldset>
       <legend><b>2</b> 어떤 악기?
         <span className={styles.orbLegend} aria-hidden="true"><i style={{ width: 6 }} /><i style={{ width: 12 }} />크기 = 자주 씀<i style={{ opacity: .35 }} /><i />진하기 = 이 장르만의 색</span>
         <LogicTag topic="sessions" label={`악기 ${new Set(categories.flatMap(c => c.instruments)).size}개 → 세션 ${sessions.length}개`} /></legend>
+      {/* The step is always shown; its orbs appear once a genre is picked above. */}
+      {!open.length && <p className={styles.orbEmpty}>위에서 장르를 고르면 그 장르의 악기 구슬이 여기에 나와요.</p>}
       <div className={styles.orbRows} onPointerLeave={() => setHover(null)}>{open.map(genreId => {
         const genre = catalog.genreById.get(genreId)!
         const cells = rowIds(genreId).toSorted((a, b) => categories[b].rate - categories[a].rate)
@@ -225,7 +227,7 @@ export function BubblePicker() {
           </button>}</div>
         </section>
       })}</div>
-    </fieldset>}
+    </fieldset>
     <p className={styles.pickerHint} aria-live="polite">{info
       ? <><b style={{ color: catalog.genreById.get(info.genreId)!.color }}>{shortGenreName(catalog.genreById.get(info.genreId)!.name)}</b> × {sessions[info.session].name} · 장르 곡의 {Math.round(info.rate * 100)}%가 사용 · 전체 평균의 {info.lift.toFixed(1)}배</>
       : hint}</p>
