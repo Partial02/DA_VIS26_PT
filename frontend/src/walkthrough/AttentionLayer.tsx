@@ -15,6 +15,12 @@ function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(value, max))
 }
 
+function positionOutline(outline: HTMLDivElement, bounds: DOMRect, area: DOMRect) {
+  outline.style.transform = `translate3d(${bounds.left - area.left}px,${bounds.top - area.top}px,0)`
+  outline.style.width = bounds.width + 'px'
+  outline.style.height = bounds.height + 'px'
+}
+
 function placeCard(target: DOMRect, area: DOMRect, width: number, height: number, obstacles: DOMRect[]) {
   const gap = area.width <= 380 ? 7 : 20
   const cx = target.left + target.width / 2
@@ -39,6 +45,7 @@ export function AttentionLayer({ scene, ready, hasMap }: { scene: TourScene; rea
   const group = useRef<HTMLDivElement>(null)
   const card = useRef<HTMLDivElement>(null)
   const outline = useRef<HTMLDivElement>(null)
+  const controlOutline = useRef<HTMLDivElement>(null)
   const leader = useRef<HTMLDivElement>(null)
   const reflection = useRef<HTMLSpanElement>(null)
   const [shown, setShown] = useState<TourScene | null>(scene.annotation ? scene : null)
@@ -89,6 +96,7 @@ export function AttentionLayer({ scene, ready, hasMap }: { scene: TourScene; rea
     const stage = layer?.closest('main')
     const note = card.current
     const ring = outline.current
+    const controlRing = controlOutline.current
     const line = leader.current
     const annotation = scene.annotation
     if (!layer || !stage || !note || !ring || !line || !annotation || shown !== scene || !ready) return
@@ -155,10 +163,17 @@ export function AttentionLayer({ scene, ready, hasMap }: { scene: TourScene; rea
       const dx = endX - startX, dy = endY - startY
       note.style.left = box.left - area.left + 'px'
       note.style.top = box.top - area.top + 'px'
-      ring.style.transform = `translate3d(${focus.left - area.left}px,${focus.top - area.top}px,0)`
-      ring.style.width = width + 'px'
-      ring.style.height = height + 'px'
+      positionOutline(ring, focus, area)
       ring.dataset.point = String(point)
+      if (controlRing && annotation.controlSelector) {
+        const control = stage.querySelector(annotation.controlSelector)
+        const bounds = control?.getBoundingClientRect()
+        const hit = bounds && document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2)
+        controlRing.hidden = !hit || !control?.contains(hit)
+        if (bounds && !controlRing.hidden) {
+          positionOutline(controlRing, new DOMRect(bounds.left - 2, bounds.top - 2, bounds.width + 4, bounds.height + 4), area)
+        }
+      }
       line.style.width = Math.hypot(dx, dy) + 'px'
       line.style.transform = `translate3d(${startX - area.left}px,${startY - area.top}px,0) rotate(${Math.atan2(dy, dx)}rad)`
       if (!layer.dataset.visible) layer.dataset.visible = 'true'
@@ -172,6 +187,7 @@ export function AttentionLayer({ scene, ready, hasMap }: { scene: TourScene; rea
   return <div ref={group} className={styles.attention} data-tour-attention aria-hidden="true">
     <div ref={leader} className={styles.annotationLine} />
     <div ref={outline} className={styles.annotationOutline} />
+    {shown.annotation.controlSelector && <div ref={controlOutline} className={styles.annotationOutline} hidden />}
     <div ref={card} className={styles.annotationPosition}>
       <LiquidGlass className={styles.annotationGlass} strength={.25}>
         <span className={styles.annotationGlow} />

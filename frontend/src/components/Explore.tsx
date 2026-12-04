@@ -155,7 +155,7 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
         <button aria-label="지도 축소" title="축소 (-)" disabled={transitioning} onClick={() => zoom.current?.zoomOut()}><Icon name="minus" size={16} /></button>
       </LiquidGlass>}
       <LiquidGlass as="nav" elementRef={toolbar} className={styles.toolRail} aria-label="탐색 도구">
-      {tools.map(tool => <button key={tool.id} aria-label={tool.label} title={tool.label} aria-expanded={activePanel === tool.id} aria-controls="exploreTools"
+      {tools.map(tool => <button key={tool.id} data-tour-control={tool.id} aria-label={tool.label} title={tool.label} aria-expanded={activePanel === tool.id} aria-controls="exploreTools"
         onClick={() => setActivePanel(activePanel === tool.id ? null : tool.id)}><Icon name={tool.icon} size={20} /></button>)}
       <button aria-label="추천 패널" title="추천 패널" aria-pressed={dockOpen} aria-controls="recommendationDock" onClick={() => setDockOpen(!dockOpen)}><Icon name="mix" size={20} /></button>
     </LiquidGlass>

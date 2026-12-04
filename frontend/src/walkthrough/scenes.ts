@@ -8,6 +8,7 @@ export const tourLayers = { attention: true, narration: true, navigation: true }
 export interface TourAnnotation {
   label: string
   target: { selector: string } | { spaceId: string; fallback?: string }
+  controlSelector?: string
 }
 
 export interface TourScene {
@@ -45,13 +46,13 @@ export function makeScenes(catalog: Catalog, markdown: string): TourScene[] {
   const stages: (Omit<TourScene, 'title' | 'text' | 'annotation'> & { annotation?: Omit<TourAnnotation, 'label'> })[] = [
     { view: home, dock: false, cinematic: 'opening', cameraSeconds: 1.55, subtitle: true },
     { view: home, dock: false, panel: 'genres', cameraSeconds: .45,
-      annotation: { target: { selector: '#exploreTools h2' } } },
+      annotation: { target: { selector: '#exploreTools h2' }, controlSelector: '[data-tour-control="genres"]' } },
     { view: home, dock: false, panel: 'visits', cameraSeconds: .45,
-      annotation: { target: { selector: '#exploreTools [role="img"]' } } },
+      annotation: { target: { selector: '#exploreTools [role="img"]' }, controlSelector: '[data-tour-control="visits"]' } },
     { view: home, dock: false, map: true, cameraSeconds: .45,
       annotation: { target: { selector: '#miniMapTitle' } } },
     { view: home, dock: true, dockEntrance: true, cameraSeconds: .45,
-      annotation: { target: { selector: '#recommendationDock h2' } } },
+      annotation: { target: { selector: '#recommendationDock h2' }, controlSelector: '[aria-controls="recommendationDock"]' } },
     { view: home, dock: true, pickedGenre: genreId, scrollTo: { anchor: 'orbs', align: 'nearest' },
       annotation: { target: { selector: '[data-tour-anchor="orbs"]' } } },
     { view: home, dock: true, pickedGenre: genreId, cell, table: true, scrollTo: { anchor: 'table' },

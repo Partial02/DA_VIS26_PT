@@ -94,6 +94,9 @@ test('the intro tours the tools before opening the recommendation dock, and the 
   assert.equal(scenes[3].map, true)
   assert.equal(scenes.findIndex(scene => scene.dock), 4)
   assert.ok(scenes[4].dockEntrance)
+  assert.equal(scenes[1].annotation?.controlSelector, '[data-tour-control="genres"]')
+  assert.equal(scenes[2].annotation?.controlSelector, '[data-tour-control="visits"]')
+  assert.equal(scenes[4].annotation?.controlSelector, '[aria-controls="recommendationDock"]')
   const closing = scenes.at(-1)!
   assert.equal(closing.cinematic, 'recap')
   assert.equal(closing.view.level, 'universe')
