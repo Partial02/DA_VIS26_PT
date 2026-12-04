@@ -64,9 +64,12 @@ test('tour targets exist in the live map, playlist and picker', () => {
 })
 
 test('the walkthrough uses edited Markdown headings, labels and text', () => {
-  const [opening, instruments] = makeScenes(catalog, script.replace(/^## 02 [\s\S]*?(?=^## 03 )/m,
-    '## 02 악기 실험\n\n> 악기 라벨\n\n**구슬 크기**는 사용 비율을 나타냅니다.\n\n'))
-  assert.match(opening.text, /\*\*4,961곡\*\*/)
+  const edited = script.replace(/^## 01 [\s\S]*?(?=^## 02 )/m,
+    '## 01 음악 지도\n\n**{{trackCount}}곡**을 표시합니다.\n별 하나는 한 곡입니다.\n\n')
+    .replace(/^## 02 [\s\S]*?(?=^## 03 )/m,
+      '## 02 악기 실험\n\n> 악기 라벨\n\n**구슬 크기**는 사용 비율을 나타냅니다.\n\n')
+  const [opening, instruments] = makeScenes(catalog, edited)
+  assert.equal(opening.text, '**4,961곡**을 표시합니다.\n별 하나는 한 곡입니다.')
   assert.equal(instruments.title, '악기 실험')
   assert.equal(instruments.annotation?.label, '악기 라벨')
   assert.equal(instruments.text, '**구슬 크기**는 사용 비율을 나타냅니다.')

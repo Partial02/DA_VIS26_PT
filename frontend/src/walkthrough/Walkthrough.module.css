@@ -30,7 +30,7 @@
 .copy p, .annotationText { font-family: 'Gowun Batang', 'Noto Sans KR', serif; }
 .copy h2, .annotationLabel { color: #dcc3f3; }
 .copy h2 { margin: 6px 0 5px; font-size: clamp(20px, 2vw, 31px); font-weight: inherit; line-height: 1.28; }
-.copy p { margin: 0; line-height: 1.55; font-size: clamp(14px, 1.12vw, 19px); text-shadow: 0 1px 5px #000; }
+.copy p { margin: 0; line-height: 1.55; font-size: clamp(14px, 1.12vw, 19px); white-space: pre-line; text-shadow: 0 1px 5px #000; }
 .emphasis { color: #bd9ff7; font-weight: 700; }
 .navigation { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; padding-inline: 4px; border-radius: 18px; background: #09081094; }
 .navigation button { display: inline-flex; align-items: center; justify-content: center; gap: 2px; pointer-events: auto; min-width: 36px; min-height: 32px; padding-inline: 6px; border-radius: 16px; font-size: 16px; }

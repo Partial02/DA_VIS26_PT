@@ -83,7 +83,7 @@ export function makeScenes(catalog: Catalog, markdown: string): TourScene[] {
     if (!match) continue
     const [first, ...rest] = body.filter(line => line.trim())
     const label = first?.startsWith('> ') ? first.slice(2).trim() : undefined
-    const text = (label ? rest : [first, ...rest]).join(' ').trim()
+    const text = (label ? rest : [first, ...rest]).join('\n').trim()
       .replaceAll('{{trackCount}}', catalog.tracks.length.toLocaleString('ko-KR'))
     copy.set(Number(match[1]), { title: match[2].trim(), text, label })
   }
