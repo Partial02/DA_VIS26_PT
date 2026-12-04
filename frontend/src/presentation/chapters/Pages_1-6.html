@@ -5884,12 +5884,18 @@ story.queue();
 
 (() => {
   const anchors = {
+    "#overview": "#overview",
+    "#market-position": "#markets",
+    "#catalog-position": "#catalog-scene",
+    "#page6": "#page6",
+    "#data": "#data",
     "#distribution-position": "#hex-overview",
     "#tile-dive-position": "#hex-overview",
     "#recommendation-position": "#recommendations"
   };
   function locate() {
     if (!(location.hash in anchors)) return;
+    if (location.hash === "#catalog-position" && story.staticMode) { story.goToCatalogStop(0); return; }
     const target = document.querySelector(story.staticMode ? anchors[location.hash] : location.hash);
     target?.scrollIntoView({block: "start", behavior: "instant"});
   }

@@ -79,3 +79,5 @@
   .annotationLabel, .annotationText { font-size: 13px; line-height: 1.35; }
   .navigation button[aria-label='Part 3로'] { font-size: 15px; }
 }
+
+[data-tour-cinematic] > .overlay .stage { left: 0; }

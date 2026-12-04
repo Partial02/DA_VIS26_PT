@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useExperience } from '../state/ExperienceContext'
 import { Icon } from './Icon'
-import { LiquidGlass } from './LiquidGlass'
 import { SoundToggle } from './SoundToggle'
 import { storyPages } from '../presentation/StoryPages'
 import { methodSlides } from '../presentation/method/MethodSlides'
@@ -37,12 +36,19 @@ export function Header({ part, chapter }: { part: Part; chapter: number }) {
     </div>
     <div className={styles.headerActions}>
       <SoundToggle /><div ref={menu} className={styles.navigationMenu}>
-      <LiquidGlass as="button" elementRef={trigger} strength={.35} className={styles.menuButton} aria-label="목차 및 사용법" aria-expanded={open} aria-controls="partNavigation" onClick={() => setOpen(!open)}><Icon name={open ? 'close' : 'menu'} /></LiquidGlass>
-      <LiquidGlass as="nav" strength={.4} id="partNavigation" hidden={!open} className={styles.mainNav} aria-label="발표 목차 및 파트 이동">
+      <button ref={trigger} className={styles.menuButton} aria-label="목차 및 사용법" aria-expanded={open} aria-controls="partNavigation" onClick={() => setOpen(!open)}><Icon name={open ? 'close' : 'menu'} /></button>
+      <nav id="partNavigation" hidden={!open} className={styles.mainNav} aria-label="발표 목차 및 파트 이동">
         <a href="#/story" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={story && chapter === 0 ? 'page' : undefined}>Part 1 · 발표</a>
         <ol className={styles.chapterNav}>
           <li><a href="#/story" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={story && chapter === 0 ? 'page' : undefined}><span>00</span>인트로</a></li>
-          {storyPages.map((item, index) => <li key={item.title}><a href={`#/story/${index + 1}`} onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={story && chapter === index + 1 ? 'page' : undefined}><span>{String(index + 1).padStart(2, '0')}</span>{item.title}</a></li>)}
+          {storyPages.map((item, index) => <li key={item.anchor}><a href={`#/story/${index + 1}`} onClick={event => {
+            setOpen(false)
+            trigger.current?.focus()
+            if (story && chapter === index + 1) {
+              event.preventDefault()
+              window.dispatchEvent(new Event('revisit-story-chapter'))
+            }
+          }} aria-current={story && chapter === index + 1 ? 'page' : undefined}>{item.anchor !== '#data' && <span>{String(index + 1).padStart(2, '0')}</span>}{item.title}</a></li>)}
         </ol>
         <a href="#/explore" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={part === 'explore' && chapter === 0 ? 'page' : undefined}>Part 2 · 음악 탐색</a>
         <ol className={styles.chapterNav}><li><a href="#/explore/tour" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={part === 'explore' && chapter === 1 ? 'page' : undefined}>인터페이스 워크스루</a></li></ol>
@@ -65,7 +71,7 @@ export function Header({ part, chapter }: { part: Part; chapter: number }) {
           <p>추천은 장르×악기 비중과 악기 태그 비율을 합산한 데모입니다. 조합 편집에서 비중을 조절할 수 있습니다.</p>
           <p>입자·막대는 실제 음원을 분석하지 않는 시각화 데모입니다. 배경 앰비언트는 별도로 합성한 소리입니다.</p>
         </details>
-      </LiquidGlass>
+      </nav>
     </div></div>
   </header>
 }

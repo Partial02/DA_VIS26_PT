@@ -51,14 +51,14 @@ function NavigationLayer() {
     <span className={styles.count}>{String(index + 1).padStart(2, '0')} <i>/</i> {String(count).padStart(2, '0')}</span>
     <button title={last ? 'Part 3로 (→)' : '다음 장면 (→)'} aria-keyshortcuts="ArrowRight" aria-label={last ? 'Part 3로' : '다음 장면'} onClick={next}>{last ? 'Part 3로 →' : '→'}</button>
     <span className={styles.divider} />
-    {last && <button className={styles.action} onClick={() => go(0)}>다시 시작</button>}
+    {last && <button className={styles.action} onClick={() => go(0, true)}>다시 시작</button>}
     <button className={styles.action} onClick={() => { location.hash = '#/explore' }}>종료</button>
   </nav>
 }
 
 export function WalkthroughLayers({ ready, hasMap, color }: { ready: boolean; hasMap: boolean; color: string }) {
   const { scene, index } = useWalkthrough()!
-  const subtitle = tourLayers.narration && scene.subtitle
+  const subtitle = tourLayers.narration && scene.subtitle && (!scene.cinematic || ready)
   return <div className={styles.overlay} data-tour-step={index + 1} style={{ '--tour-accent': color } as CSSProperties}>
     {tourLayers.attention && <AttentionLayer scene={scene} ready={ready} hasMap={hasMap} />}
     <div className={styles.stage}><div className={styles.caption} data-tour-caption={subtitle ? true : undefined}>

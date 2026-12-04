@@ -44,8 +44,8 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
   const [webgl, setWebgl] = useState(hasWebGL)
   const [activePanel, setActivePanel] = useState<'genres' | 'visits' | null>(saved?.activePanel ?? null)
   // The recommendation dock sits on the right and starts open.
-  const [dockOpen, setDockOpen] = useState(saved?.dockOpen ?? true)
-  const [mapOpen, setMapOpen] = useState(saved?.mapOpen ?? true)
+  const [dockOpen, setDockOpen] = useState(scene?.dock ?? saved?.dockOpen ?? true)
+  const [mapOpen, setMapOpen] = useState(scene ? Boolean(scene.map) : saved?.mapOpen ?? true)
   // Inside a subgenre, the dock flips between the playlist and the genre × instrument picker.
   const [picking, setPicking] = useState(saved?.picking ?? false)
   const dockRef = useRef<HTMLElement>(null)
@@ -137,9 +137,9 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
   ] as const
   const panelLabel = tools.find(tool => tool.id === activePanel)?.label
   const clampWidth = (width: number, main: Element) => Math.max(380, Math.min(main.getBoundingClientRect().width * .6, width))
-  return <main ref={root} className={styles.explorer} data-tour={tour ? true : undefined} data-tour-subtitle={scene?.subtitle ? true : undefined} data-panel={activePanel ?? undefined} data-traveling={transitioning} data-system={Boolean(subgenre)} data-dock={dockOpen} data-map={mapOpen}
+  return <main ref={root} className={styles.explorer} data-tour={tour ? true : undefined} data-tour-subtitle={scene?.subtitle ? true : undefined} data-tour-cinematic={scene?.cinematic} data-panel={activePanel ?? undefined} data-traveling={transitioning} data-system={Boolean(subgenre)} data-dock={dockOpen} data-map={mapOpen}
     style={{ '--dock-width': `${dockWidth}px` } as CSSProperties}>
-    {webgl ? <Suspense fallback={<div className={styles.sceneLoading}>GATHERING THE STARS<span /></div>}><Scene tourScene={scene} bookmark={snapshot} reduced={reduced} onUnavailable={() => setWebgl(false)} onBoundsChange={setMapBounds} zoomRef={zoom} /></Suspense>
+    {webgl ? <Suspense fallback={<div className={styles.sceneLoading}>GATHERING THE STARS<span /></div>}><Scene tourScene={scene} visitedRegions={tour?.visitedRegions} bookmark={snapshot} reduced={reduced} onUnavailable={() => setWebgl(false)} onBoundsChange={setMapBounds} zoomRef={zoom} /></Suspense>
       : <div className={styles.sceneFallback}><Icon name="star" size={32} /><h2>소리의 지도를 목록으로 만나보세요.</h2><p>이 브라우저에서 3D 지도를 표시할 수 없습니다.<br />장르 탐색과 추천은 계속 사용할 수 있어요.</p><button className="outlinedButton" onClick={() => setActivePanel('genres')}>장르 목록 열기 <Icon name="arrow" /></button></div>}
     <div className={styles.worldHeading}>
       {headingGenre && <div className={styles.worldTitleRow} data-tour-obstacle>
@@ -168,7 +168,7 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
         {activePanel === 'visits' && <VisitPanel />}
       </div>
     </LiquidGlass>}
-    {dockOpen && <LiquidGlass as="aside" id="recommendationDock" elementRef={dockRef} className={styles.rightDock} strength={.6}
+    {dockOpen && <LiquidGlass as="aside" id="recommendationDock" elementRef={dockRef} className={styles.rightDock} strength={.6} data-tour-dock-entrance={scene?.dockEntrance || undefined}
       aria-label={subgenre ? '세부장르 플레이리스트와 추천' : '범주 선택과 세부장르 추천'} inert={Boolean(subgenre) && transitioning}
       onKeyDown={event => {
         if (event.key !== 'Escape' || (event.target as Element).closest('dialog')) return
@@ -199,7 +199,7 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
     </LiquidGlass>}
     {/* The overview map folds into a single map button in its corner, and opens from it again. */}
     {mapOpen ? <MiniMapDock bounds={webgl ? mapBounds : null} onClose={() => toggleMap(false)} />
-      : <LiquidGlass className={styles.mapButton}><button data-map-open aria-label="전체 지도 열기" title="전체 지도" aria-controls="miniMapDock" onClick={() => toggleMap(true)}><Icon name="map" size={20} /></button></LiquidGlass>}
+      : !scene?.cinematic && <LiquidGlass className={styles.mapButton}><button data-map-open aria-label="전체 지도 열기" title="전체 지도" aria-controls="miniMapDock" onClick={() => toggleMap(true)}><Icon name="map" size={20} /></button></LiquidGlass>}
     {tour && <WalkthroughLayers ready={!transitioning} hasMap={webgl} color={catalog.genreById.get('experimental')!.color} />}
     <div className="srOnly" role="status" aria-live="polite">{!transitioning && (subgenre ? `${genre!.name}, ${subgenre.name}. ${subgenre.trackIds.length}곡. 방문 ${state.visits[subgenre.id] ?? 0}회.` : genre ? `${genre.name}. 방문 ${state.genreVisits[genre.id] ?? 0}회. 세부장르 ${genre.subgenreIds.length}개.` : '전체 음악 지도. 15개 장르, 4961곡.')}</div>
   </main>

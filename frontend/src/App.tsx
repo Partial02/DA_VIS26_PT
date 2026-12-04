@@ -9,7 +9,7 @@ import { Header } from './components/Header'
 import { WalkthroughController } from './walkthrough/WalkthroughController'
 import type { ExploreSnapshot } from './components/Explore'
 import { Explore } from './components/Explore'
-import { IntroPage, StoryPages } from './presentation/StoryPages'
+import { IntroPage, StoryPages, storyPages } from './presentation/StoryPages'
 import { MethodSlides, methodSlides } from './presentation/method/MethodSlides'
 import { AppendixSlides, appendixSlides } from './presentation/appendix/AppendixSlides'
 import { useReducedMotion } from './state/useReducedMotion'
@@ -17,7 +17,7 @@ import { journeyMotion } from './state/motion'
 
 export type Part = 'story' | 'explore' | 'method' | 'appendix'
 
-/** Part 1 발표 `#/story[/1–6]`, Part 2 탐색 `#/explore`, Part 3 방법 `#/method[/n]`. */
+/** Part 1 발표 `#/story[/n]`, Part 2 탐색 `#/explore`, Part 3 방법 `#/method[/n]`. */
 function parseHash(): { part: Part; chapter: number } {
   if (location.hash === '#/explore/tour') return { part: 'explore', chapter: 1 }
   if (location.hash === '#/explore') return { part: 'explore', chapter: 0 }
@@ -25,8 +25,8 @@ function parseHash(): { part: Part; chapter: number } {
   if (appendix) return { part: 'appendix', chapter: Math.min(Number(appendix[1] ?? 0), appendixSlides.length - 1) }
   const method = location.hash.match(/^#\/method(?:\/(\d+))?$/)
   if (method) return { part: 'method', chapter: Math.min(Number(method[1] ?? 0), methodSlides.length - 1) }
-  const match = location.hash.match(/^#\/story\/([1-6])$/)
-  return { part: 'story', chapter: match ? Number(match[1]) : 0 }
+  const match = location.hash.match(/^#\/story\/(\d+)$/)
+  return { part: 'story', chapter: match && Number(match[1]) <= storyPages.length ? Number(match[1]) : 0 }
 }
 
 const partOrder: Record<Part, number> = { story: 0, explore: 1, method: 2, appendix: 3 }
@@ -53,7 +53,8 @@ function Experience({ route }: { route: ReturnType<typeof parseHash> }) {
     }
     setChanging(true)
     const direction = partOrder[route.part] * 100 + route.chapter < partOrder[previous.part] * 100 + previous.chapter ? -1 : 1
-    const duration = reduced ? .2 : journeyMotion.duration
+    const enteringTour = route.part === 'explore' && route.chapter === 1
+    const duration = reduced ? .2 : enteringTour ? .8 : journeyMotion.duration
     const fade = reduced ? .1 : journeyMotion.fade
     const timeline = gsap.timeline({ onComplete: () => setChanging(false) })
     timeline.to(stage.current, { opacity: 0, duration: fade, ease: 'power2.in' }, 0)

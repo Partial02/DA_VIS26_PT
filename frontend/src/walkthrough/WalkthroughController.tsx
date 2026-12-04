@@ -10,21 +10,29 @@ interface Walkthrough {
   scene: TourScene
   index: number
   count: number
-  go: (index: number) => void
+  visitedRegions: string[]
+  go: (index: number, restart?: boolean) => void
 }
 const TourContext = createContext<Walkthrough | null>(null)
 export const useWalkthrough = () => useContext(TourContext)
 
-type Session = { prepared: ExperienceState[]; index: number; experience: ExperienceState }
-type Cue = { type: 'cue'; index: number } | { type: 'load'; prepared: ExperienceState[] }
+type Session = { prepared: ExperienceState[]; index: number; experience: ExperienceState; visitedRegions: string[] }
+type Cue = { type: 'cue'; index: number; restart?: boolean } | { type: 'load'; prepared: ExperienceState[] }
 function startSession(prepared: ExperienceState[]): Session {
-  return { prepared, index: 0, experience: prepared[0] ?? initialState }
+  return { prepared, index: 0, experience: prepared[0] ?? initialState, visitedRegions: [] }
 }
 function reduceSession(session: Session, action: Cue | Action): Session {
   if (action.type === 'load') return startSession(action.prepared)
-  if (action.type === 'cue') return { ...session, index: action.index, experience: cueScene(session.prepared[action.index], session.experience.transition + 1) }
+  if (action.type === 'cue') {
+    const experience = cueScene(session.prepared[action.index], session.experience.transition + 1)
+    return { ...session, index: action.index, experience, visitedRegions: action.restart ? [] : session.visitedRegions }
+  }
   const experience = experienceReducer(session.experience, action)
-  return experience === session.experience ? session : { ...session, experience }
+  if (experience === session.experience) return session
+  const view = experience.view
+  const visited = action.type === 'arrive' && (view.level === 'system' ? view.subgenreId : view.level === 'genre' ? view.genreId : null)
+  const visitedRegions = visited && !session.visitedRegions.includes(visited) ? [...session.visitedRegions, visited] : session.visitedRegions
+  return { ...session, experience, visitedRegions }
 }
 
 export function WalkthroughController({ children, active }: { children: ReactNode; active: boolean }) {
@@ -36,9 +44,9 @@ export function WalkthroughController({ children, active }: { children: ReactNod
   // Swap sessions before rendering the first frame of the new route.
   if (session.prepared !== prepared) dispatch({ type: 'load', prepared })
   const tour = useMemo(() => active ? ({
-    index: session.index, count: scenes.length, scene: scenes[session.index],
-    go: (index: number) => dispatch({ type: 'cue', index }),
-  }) : null, [active, session.index, scenes])
+    index: session.index, count: scenes.length, scene: scenes[session.index], visitedRegions: session.visitedRegions,
+    go: (index: number, restart?: boolean) => dispatch({ type: 'cue', index, restart }),
+  }) : null, [active, session.index, session.visitedRegions, scenes])
   return <TourContext.Provider value={tour}>
     <ExperienceContext.Provider value={active ? { catalog, state: session.experience, dispatch } : free}>{children}</ExperienceContext.Provider>
   </TourContext.Provider>

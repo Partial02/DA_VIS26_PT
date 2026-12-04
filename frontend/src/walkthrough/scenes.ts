@@ -15,11 +15,13 @@ export interface TourScene {
   text: string
   view: Destination
   dock: boolean
+  dockEntrance?: boolean
   map?: boolean
   panel?: 'genres' | 'visits'
   table?: boolean
   highlight?: string
   cameraFocus?: string
+  cinematic?: 'opening' | 'recap'
   cameraSeconds?: number
   subtitleMs?: number
   subtitle?: boolean
@@ -39,17 +41,17 @@ export function makeScenes(catalog: Catalog): TourScene[] {
   const cell = catalog.categories!.model.categories.findIndex(item => item.key === 'experimental_synth')
   const track = scoredPlaylist(catalog, noise, [cell])[0].track
   return [
-    { title: '음악의 전체 지도', view: home, dock: true, map: true, subtitle: true,
-      text: `별 하나가 곡 한 곡입니다. ${catalog.tracks.length.toLocaleString('ko-KR')}곡이 ${catalog.genres.length}개 장르와 ${catalog.subgenres.length}개 세부장르에 걸쳐 펼쳐져 있습니다.` },
-    { title: '별 사이의 거리 읽기', view: home, dock: false, highlight: genreId, cameraFocus: genreId, subtitle: true,
-      text: 't-SNE는 장르·세부장르·악기 태그가 비슷한 곡을 가까이 배치합니다. 가는 선은 일부 곡 쌍을 잇고, 구형으로 조정한 화면 거리는 실제 음향 차이와 다를 수 있습니다.',
-      annotation: { target: { spaceId: genreId }, label: '대장르 · 같은 색으로 빛나는 곡' } },
-    { title: '장르 안의 악기 구슬', view: home, dock: true, pickedGenre: genreId, scrollTo: { anchor: 'orbs', align: 'nearest' },
+    { title: '음악의 우주를 탐험해 볼까요', view: home, dock: false, cinematic: 'opening', cameraSeconds: 1.55, subtitle: true,
+      text: `별 하나가 곡 한 곡입니다. ${catalog.tracks.length.toLocaleString('ko-KR')}곡이 펼쳐진 이 지도에서 장르를 고르고, 그 안의 소리를 찾아가 볼게요.` },
+    { title: '장르 안의 악기 구슬', view: home, dock: true, dockEntrance: true, pickedGenre: genreId, scrollTo: { anchor: 'orbs', align: 'nearest' },
       text: '같은 장르에서 자주 쓰이는 악기일수록 구슬이 큽니다. 다른 장르보다 두드러지는 악기는 더 진하고, 무늬로 악기군을 구분합니다.',
       annotation: { target: { selector: '[data-tour-anchor="orbs"]' }, label: 'Experimental · 악기군' } },
     { title: '장르 × 악기', view: home, dock: true, pickedGenre: genreId, cell, table: true, scrollTo: { anchor: 'table' },
       text: '행은 장르, 열은 악기군입니다. 히트맵의 진하기와 버블의 크기는 사용 비율을 보여줍니다. 칸이나 행·열을 눌러 조합을 고를 수 있습니다.',
       annotation: { target: { selector: '[data-tour-anchor="table-switch"]' }, label: '히트맵 / 버블' } },
+    { title: '별 사이의 거리 읽기', view: home, dock: false, highlight: genreId, cameraFocus: genreId, subtitle: true,
+      text: 't-SNE는 장르·세부장르·악기 태그가 비슷한 곡을 가까이 배치합니다. 가는 선은 일부 곡 쌍을 잇고, 구형으로 조정한 화면 거리는 실제 음향 차이와 다를 수 있습니다.',
+      annotation: { target: { spaceId: genreId }, label: '대장르 · 같은 색으로 빛나는 곡' } },
     { title: '지도에서 장르 찾기', view: home, dock: false, panel: 'genres', highlight: genreId,
       text: '왼쪽 목록에서 이름을 찾거나 지도에서 별을 가리켜 보세요. 같은 장르의 별이 함께 물들고, 이름을 누르면 그 안으로 들어갑니다.',
       annotation: { target: { selector: '[data-genre-option="experimental"]' }, label: '지도와 같은 장르' } },
@@ -65,6 +67,8 @@ export function makeScenes(catalog: Catalog): TourScene[] {
     { title: '방문 기록 읽기', view: home, dock: false, panel: 'visits',
       text: '탐색률은 한 번이라도 방문한 영역의 비율입니다. 큰 막대는 전체 장르 방문 중 비중, 작은 막대는 해당 장르 안에서의 방문 비중입니다. 다시 찾은 장르의 별에는 색과 밝기가 쌓입니다.',
       annotation: { target: { selector: '[data-genre-id="experimental"]' }, label: '이번 탐색에서 방문한 장르' } },
+    { title: '우리가 지나온 별자리', view: home, dock: false, cinematic: 'recap', cameraSeconds: .85, subtitle: true,
+      text: '방금 둘러본 영역이 방문한 순서대로 하나씩 밝아집니다.' },
   ]
 }
 
@@ -73,7 +77,8 @@ export function prepareScenes(scenes: TourScene[]): ExperienceState[] {
   let previous = initialState
   return scenes.map(scene => {
     const entered = experienceReducer(previous, { type: 'navigate', destination: scene.view })
-    const state = { ...entered, selectedTrackId: scene.track ?? null, selection: scene.cell === undefined ? [] : [scene.cell],
+    const arrivedTransition = scene.cinematic ? entered.transition - 1 : entered.arrivedTransition
+    const state = { ...entered, arrivedTransition, selectedTrackId: scene.track ?? null, selection: scene.cell === undefined ? [] : [scene.cell],
       pickedGenres: scene.pickedGenre ? [scene.pickedGenre] : [] }
     previous = experienceReducer(state, { type: 'arrive', transition: state.transition })
     return state

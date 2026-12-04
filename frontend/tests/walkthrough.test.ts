@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { indexCatalog } from '../src/domain/catalog.ts'
 import { experienceReducer, initialState } from '../src/state/reducer.ts'
 import { cueScene, makeScenes, prepareScenes } from '../src/walkthrough/scenes.ts'
+import { visitedRevealOrder } from '../src/walkthrough/visitedReveal.ts'
 
 const load = (name: string) => JSON.parse(readFileSync(new URL('../public/data/' + name, import.meta.url), 'utf8'))
 const catalog = indexCatalog(load('music-catalog.json'), load('category-model.json'))
@@ -36,4 +37,30 @@ test('reversing and interrupting tour flights restores the same trail without af
   }
   assert.deepEqual(cueScene(prepared[0], ++serial).visits, {})
   assert.deepEqual(initialState.history, [])
+})
+
+test('the intro opens the map before the recommendation dock and the recap returns to the overview', () => {
+  assert.equal(scenes[0].cinematic, 'opening')
+  assert.equal(scenes[0].dock, false)
+  assert.equal(scenes[1].dock, true)
+  const closing = scenes.at(-1)!
+  assert.equal(closing.cinematic, 'recap')
+  assert.equal(closing.view.level, 'universe')
+  assert.equal(closing.dock, false)
+  for (const state of [prepared[0], prepared.at(-1)!]) {
+    assert.notEqual(state.arrivedTransition, state.transition)
+  }
+})
+
+test('the recap gives visited subgenres separate cues and leaves unvisited tracks dim', () => {
+  const regions = ['experimental', 'experimental--noise', 'experimental--avant-garde']
+  const orders = visitedRevealOrder(catalog, regions)
+  const sequence = new Set(orders)
+  // Noise and Avant-Garde account for every track in this parent genre.
+  assert.deepEqual(sequence, new Set([-1, 0, 1]))
+  for (const [index, track] of catalog.tracks.entries()) {
+    const subgenre = regions.findIndex(id => track.subgenreIds.includes(id))
+    assert.equal(orders[index], subgenre - 1 < 0 ? -1 : subgenre - 1)
+  }
+  assert.ok(visitedRevealOrder(catalog, []).every(order => order === -1))
 })
