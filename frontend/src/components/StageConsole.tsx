@@ -237,6 +237,7 @@ export function BubblePicker() {
 /** Pick a genre → pick its instrument orbs → see the subgenre ranking; the full table folds below. */
 export function StageConsole({ onChoose, perPage = 6 }: { onChoose?: () => void; perPage?: number }) {
   const { state, dispatch } = useExperience()
+  const [tableOpen, setTableOpen] = useState(true)
   const empty = !state.selection.length && !state.pickedGenres.length
   return <div className={styles.stageConsole}>
     <section aria-labelledby="pickHeading">
@@ -248,7 +249,8 @@ export function StageConsole({ onChoose, perPage = 6 }: { onChoose?: () => void;
       <h3 id="rankHeading">세부장르 추천</h3>
       <SubgenreRanking perPage={perPage} onChoose={onChoose} />
     </section>
-    <details className={styles.tableDetails}>
+    {/* Open by default; the summary still folds it away. */}
+    <details className={styles.tableDetails} open={tableOpen} onToggle={event => setTableOpen(event.currentTarget.open)}>
       <summary>장르 × 악기 표 자세히 보기 <span>칸 하나씩 고르기</span><LogicTag topic="formula" label="점수 식 · 곡 순서" /></summary>
       <CategoryTable />
     </details>
