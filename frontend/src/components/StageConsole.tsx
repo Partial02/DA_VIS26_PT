@@ -42,7 +42,7 @@ export function CategoryTable() {
   const info = hover !== null ? categories[hover] : null
   const infoGenre = info ? catalog.genreById.get(info.genreId)! : null
   return <div className={styles.categoryTableWrap}>
-    <div className={styles.viewSwitch} role="group" aria-label="표 보기 방식">
+    <div data-tour-anchor="table-switch" className={styles.viewSwitch} role="group" aria-label="표 보기 방식">
       <button aria-pressed={!bubbles} onClick={() => setBubbles(false)}>히트맵</button>
       <button aria-pressed={bubbles} onClick={() => setBubbles(true)}>버블</button>
     </div>
@@ -202,7 +202,7 @@ export function BubblePicker() {
         return <section key={genreId} className={styles.orbRow} style={{ '--genre-color': genre.color } as CSSProperties} aria-label={`${genre.name} 악기`}>
           <header><i className={styles.chipDot} aria-hidden="true" /><b>{shortGenreName(genre.name)}</b>{count > 0 && <small>{count}개 담음</small>}
             <button onClick={() => dispatch({ type: 'pickGenre', genreId, rowIds: cells })} aria-label={`${genre.name} 닫기`} title="이 장르 빼기"><Icon name="close" size={12} /></button></header>
-          <div className={styles.orbField}>{visible.map((id, i) => {
+          <div data-tour-anchor="orbs" className={styles.orbField}>{visible.map((id, i) => {
             const category = categories[id]
             const session = sessions[category.session]
             const on = picked.has(id)
@@ -231,7 +231,7 @@ export function BubblePicker() {
 }
 
 /** Pick a genre → pick its instrument orbs → see the subgenre ranking; the full table folds below. */
-export function StageConsole({ onChoose, perPage = 6 }: { onChoose?: () => void; perPage?: number }) {
+export function StageConsole({ onChoose, perPage = 6, showTable }: { onChoose?: () => void; perPage?: number; showTable?: boolean }) {
   const { state, dispatch } = useExperience()
   const empty = !state.selection.length && !state.pickedGenres.length
   return <div className={styles.stageConsole}>
@@ -244,7 +244,7 @@ export function StageConsole({ onChoose, perPage = 6 }: { onChoose?: () => void;
       <h3 id="rankHeading">세부장르 추천</h3>
       <SubgenreRanking perPage={perPage} onChoose={onChoose} />
     </section>
-    <details className={styles.tableDetails}>
+    <details className={styles.tableDetails} open={showTable || undefined} data-tour-anchor="table">
       <summary>장르 × 악기 표 자세히 보기 <span>칸 하나씩 고르기</span></summary>
       <CategoryTable />
     </details>

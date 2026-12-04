@@ -2269,7 +2269,7 @@
   
   <p class="takeaway">따라서 익숙한 취향 밖의 음악을 스스로 탐색할 수 있는 도구가 필요하다.</p>
 </article>
-<div class="page6-corner"><a class="data-button" href="#data">데이터와 출처 ↗</a></div></section>
+<div class="page6-corner"><a class="data-button" id="part2-tour" target="_parent" href="../#/explore/tour">Part 2 음악 탐색 →</a><a class="data-button" href="#data">데이터와 출처 ↗</a></div></section>
   <section class="data" id="data" aria-labelledby="data-title">
     <header class="data-header"><h2 id="data-title">데이터와 출처</h2><a class="data-return" href="#page6">← 마지막 페이지로</a></header>
     <div class="data-grid">
@@ -6155,6 +6155,8 @@ const toTunnel=()=>{
  document.getElementById(story.staticMode?'hex-overview':'recommendation-position').scrollIntoView({block:'start',behavior:motion.matches?'instant':'smooth'});
 };
 story.advanceRecommendation=toPage6;
+const tourLink=document.getElementById('part2-tour');
+if(window.parent!==window) tourLink.href=window.parent.location.href.split('#')[0]+'#/explore/tour';
 // Called by page 5 when the camera falls into the sphere: cover the jump with a brief black veil,
 // land on page 6 and replay its opening so the universe forms from the dark.
 const veil=document.createElement('div');
@@ -6175,7 +6177,10 @@ addEventListener('keydown',event=>{
     event.target?.closest?.('input,textarea,select,[contenteditable]'))return;
  const bounds=section.getBoundingClientRect();
  if(bounds.top>innerHeight*.25||bounds.bottom<innerHeight*.5)return;
- if(event.key==='ArrowLeft'){
+ if(event.key==='ArrowRight'){
+   event.preventDefault();
+   if(!event.repeat)tourLink.click();
+ }else if(event.key==='ArrowLeft'){
    event.preventDefault();
    toTunnel();
  }

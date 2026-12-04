@@ -20,7 +20,7 @@ export function AtlasDialog({ open, onClose }: { open: boolean; onClose: () => v
       <label className={styles.searchLabel}><span className="srOnly">장르 또는 세부장르 검색</span><input placeholder="찾고 싶은 장르가 있나요?" value={query} onChange={event => setQuery(event.target.value)} type="search" /></label>
       <div className={styles.atlasList}>{groups.map(group => {
         const visits = 'genreId' in group ? state.visits[group.id] ?? 0 : state.genreVisits[group.id] ?? 0
-        return <button key={group.id} onClick={() => {
+        return <button data-genre-option={group.id} key={group.id} onClick={() => {
           dispatch({ type: 'navigate', destination: 'genreId' in group
             ? { level: 'system', genreId: group.genreId, subgenreId: group.id } : { level: 'genre', genreId: group.id } })
           setQuery(''); onClose()

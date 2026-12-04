@@ -367,3 +367,20 @@
   .explorer[data-map] .leftTools { top: 50%; }
   .mapButton { bottom: auto; top: 60px; left: 64px; }
 }
+
+/* Keep tour captions clear of the open utility panel on short and narrow stages. */
+.explorer[data-tour][data-panel] .utilityPanel { max-height: calc(100% - 292px); }
+@media (max-width: 900px) {
+  .explorer[data-tour][data-dock='true'] .rightDockBody { overflow-y: auto; }
+  .explorer[data-tour][data-dock='true'] .rightDockBody > .trackDock { flex: 0 0 auto; }
+  .explorer[data-tour][data-dock='true'] .trackList { max-height: 140px; }
+  .explorer[data-tour] { --tour-mobile-dock: 42%; }
+  .explorer[data-tour] .rightDock { height: var(--tour-mobile-dock); }
+  .explorer[data-tour][data-dock='true'] [data-tour-camera] { bottom: calc(var(--tour-mobile-dock) + 132px); }
+  .explorer[data-tour] .miniMapDock, .explorer[data-tour] .mapButton { left: auto; right: 12px; top: 80px; }
+  .explorer[data-tour][data-map='true'] .miniMapDock { width: 122px; }
+  .explorer[data-tour] .miniMapHeader { gap: 3px; padding: 3px 6px; white-space: nowrap; }
+  .explorer[data-tour][data-dock='true'] .leftTools { left: 8px; top: 132px; transform: none; }
+  .explorer[data-tour][data-dock='true'] .leftTools button { width: 29px; height: 27px; }
+  .explorer[data-tour] .worldHeading { top: 77px; }
+}

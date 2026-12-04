@@ -1,0 +1,45 @@
+import { createContext, useContext, useMemo, useReducer } from 'react'
+import type { ReactNode } from 'react'
+import { ExperienceContext, useExperience } from '../state/ExperienceContext'
+import { experienceReducer, initialState } from '../state/reducer'
+import type { Action, ExperienceState } from '../state/reducer'
+import { cueScene, makeScenes, prepareScenes } from './scenes'
+import type { TourScene } from './scenes'
+
+interface Walkthrough {
+  scene: TourScene
+  index: number
+  count: number
+  go: (index: number) => void
+}
+const TourContext = createContext<Walkthrough | null>(null)
+export const useWalkthrough = () => useContext(TourContext)
+
+type Session = { prepared: ExperienceState[]; index: number; experience: ExperienceState }
+type Cue = { type: 'cue'; index: number } | { type: 'load'; prepared: ExperienceState[] }
+function startSession(prepared: ExperienceState[]): Session {
+  return { prepared, index: 0, experience: prepared[0] ?? initialState }
+}
+function reduceSession(session: Session, action: Cue | Action): Session {
+  if (action.type === 'load') return startSession(action.prepared)
+  if (action.type === 'cue') return { ...session, index: action.index, experience: cueScene(session.prepared[action.index], session.experience.transition + 1) }
+  const experience = experienceReducer(session.experience, action)
+  return experience === session.experience ? session : { ...session, experience }
+}
+
+export function WalkthroughController({ children, active }: { children: ReactNode; active: boolean }) {
+  const free = useExperience()
+  const { catalog } = free
+  const scenes = useMemo(() => active ? makeScenes(catalog) : [], [active, catalog])
+  const prepared = useMemo(() => prepareScenes(scenes), [scenes])
+  const [session, dispatch] = useReducer(reduceSession, prepared, startSession)
+  // Swap sessions before rendering the first frame of the new route.
+  if (session.prepared !== prepared) dispatch({ type: 'load', prepared })
+  const tour = useMemo(() => active ? ({
+    index: session.index, count: scenes.length, scene: scenes[session.index],
+    go: (index: number) => dispatch({ type: 'cue', index }),
+  }) : null, [active, session.index, scenes])
+  return <TourContext.Provider value={tour}>
+    <ExperienceContext.Provider value={active ? { catalog, state: session.experience, dispatch } : free}>{children}</ExperienceContext.Provider>
+  </TourContext.Provider>
+}

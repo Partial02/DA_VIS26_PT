@@ -1,5 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
+import { WalkthroughLayers } from '../walkthrough/WalkthroughLayers'
+import { useWalkthrough } from '../walkthrough/WalkthroughController'
+import type { CameraBookmark } from '../scene/Scene'
 import type { Position } from '../domain/catalog'
 import { useExperience } from '../state/ExperienceContext'
 import { useReducedMotion } from '../state/useReducedMotion'
@@ -26,18 +29,26 @@ function hasWebGL() {
   } catch { return false }
 }
 
-export function Explore() {
+export interface ExploreSnapshot {
+  panels?: { activePanel: 'genres' | 'visits' | null; dockOpen: boolean; mapOpen: boolean; picking: boolean; dockWidth: number }
+  camera?: CameraBookmark
+}
+
+export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
+  const tour = useWalkthrough()
+  const scene = tour?.scene
+  const saved = useRef(snapshot?.panels).current
   const { catalog, state, dispatch } = useExperience()
   const reduced = useReducedMotion()
   const [webgl, setWebgl] = useState(hasWebGL)
-  const [activePanel, setActivePanel] = useState<'genres' | 'visits' | null>(null)
+  const [activePanel, setActivePanel] = useState<'genres' | 'visits' | null>(saved?.activePanel ?? null)
   // The recommendation dock sits on the right and starts open.
-  const [dockOpen, setDockOpen] = useState(true)
-  const [mapOpen, setMapOpen] = useState(true)
+  const [dockOpen, setDockOpen] = useState(saved?.dockOpen ?? true)
+  const [mapOpen, setMapOpen] = useState(saved?.mapOpen ?? true)
   // Inside a subgenre, the dock flips between the playlist and the genre × instrument picker.
-  const [picking, setPicking] = useState(false)
+  const [picking, setPicking] = useState(saved?.picking ?? false)
   const dockRef = useRef<HTMLElement>(null)
-  const [dockWidth, setDockWidth] = useState(440)
+  const [dockWidth, setDockWidth] = useState(saved?.dockWidth ?? 440)
   const resizeStart = useRef<{ x: number; width: number } | null>(null)
   const [mapBounds, setMapBounds] = useState<Position[] | null>(null)
   const toolbar = useRef<HTMLElement>(null)
@@ -51,10 +62,39 @@ export function Explore() {
   const headingSubgenre = headingView.level === 'system' ? catalog.subgenreById.get(headingView.subgenreId)! : null
   useEffect(() => { if (!transitioning) setHeadingView(view) }, [transitioning, view])
   // Entering a subgenre always shows its playlist.
-  useEffect(() => { if (view.level === 'system') setDockOpen(true) }, [view.level])
+  const lastLevel = useRef(view.level)
+  useEffect(() => {
+    if (lastLevel.current !== view.level && view.level === 'system') setDockOpen(true)
+    lastLevel.current = view.level
+  }, [view.level])
   // Arriving somewhere new always shows that place's own panel.
   const viewKey = JSON.stringify(view)
-  useEffect(() => { setPicking(false) }, [viewKey])
+  const lastView = useRef(viewKey)
+  useEffect(() => {
+    if (lastView.current !== viewKey) setPicking(false)
+    lastView.current = viewKey
+  }, [viewKey])
+  useLayoutEffect(() => {
+    if (snapshot) snapshot.panels = { activePanel, dockOpen, mapOpen, picking, dockWidth }
+  }, [snapshot, activePanel, dockOpen, mapOpen, picking, dockWidth])
+  useLayoutEffect(() => {
+    if (!scene) return
+    setDockOpen(scene.dock)
+    setMapOpen(scene.map ?? false)
+    setActivePanel(scene.panel ?? null)
+    setPicking(false)
+    setDockWidth(440)
+  }, [scene])
+  useLayoutEffect(() => {
+    if (!scene || !dockOpen) return
+    const frame = requestAnimationFrame(() => {
+      const body = dockRef.current?.querySelector<HTMLElement>('[data-dock-body]')
+      if (!body) return
+      const target = scene.scrollTo && body.querySelector<HTMLElement>(`[data-tour-anchor="${scene.scrollTo}"]`)
+      body.scrollTop = target ? body.scrollTop + target.getBoundingClientRect().top - body.getBoundingClientRect().top : 0
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [scene, dockOpen])
   function togglePicking(next: boolean) {
     setPicking(next)
     // Keep focus inside the dock: on the way in at the back button, on the way out at the filter button.
@@ -68,9 +108,9 @@ export function Explore() {
   }
   useEffect(() => {
     if (webgl) return
-    const timeout = setTimeout(() => dispatch({ type: 'arrive', transition: state.transition }), reduced ? 200 : (journeyMotion.duration + journeyMotion.reveal) * 1000)
+    const timeout = setTimeout(() => dispatch({ type: 'arrive', transition: state.transition }), scene ? 0 : reduced ? 200 : (journeyMotion.duration + journeyMotion.reveal) * 1000)
     return () => clearTimeout(timeout)
-  }, [dispatch, reduced, state.transition, webgl])
+  }, [dispatch, reduced, state.transition, webgl, scene])
   function closePanel() {
     toolbar.current?.querySelector<HTMLButtonElement>('[aria-expanded="true"]')?.focus()
     setActivePanel(null)
@@ -81,9 +121,9 @@ export function Explore() {
   ] as const
   const panelLabel = tools.find(tool => tool.id === activePanel)?.label
   const clampWidth = (width: number, main: Element) => Math.max(380, Math.min(main.getBoundingClientRect().width * .6, width))
-  return <main className={styles.explorer} data-traveling={transitioning} data-system={Boolean(subgenre)} data-dock={dockOpen} data-map={mapOpen}
+  return <main className={styles.explorer} data-tour={tour ? true : undefined} data-panel={activePanel ?? undefined} data-traveling={transitioning} data-system={Boolean(subgenre)} data-dock={dockOpen} data-map={mapOpen}
     style={{ '--dock-width': `${dockWidth}px` } as CSSProperties}>
-    {webgl ? <Suspense fallback={<div className={styles.sceneLoading}>GATHERING THE STARS<span /></div>}><Scene reduced={reduced} onUnavailable={() => setWebgl(false)} onBoundsChange={setMapBounds} zoomRef={zoom} /></Suspense>
+    {webgl ? <Suspense fallback={<div className={styles.sceneLoading}>GATHERING THE STARS<span /></div>}><Scene tourScene={scene} bookmark={snapshot} reduced={reduced} onUnavailable={() => setWebgl(false)} onBoundsChange={setMapBounds} zoomRef={zoom} /></Suspense>
       : <div className={styles.sceneFallback}><Icon name="star" size={32} /><h2>소리의 지도를 목록으로 만나보세요.</h2><p>이 브라우저에서 3D 지도를 표시할 수 없습니다.<br />장르 탐색과 추천은 계속 사용할 수 있어요.</p><button className="outlinedButton" onClick={() => setActivePanel('genres')}>장르 목록 열기 <Icon name="arrow" /></button></div>}
     <div className={styles.worldHeading}>
       {headingGenre && <div className={styles.worldTitleRow}>
@@ -137,13 +177,14 @@ export function Explore() {
         ? <button data-pick-exit className={styles.dockBack} onClick={() => togglePicking(false)} aria-label="플레이리스트로 돌아가기"><Icon name="back" size={14} />PLAYLIST</button>
         : <span>{subgenre ? 'PLAYLIST' : 'RECOMMEND'}</span>}
         <button onClick={() => setDockOpen(false)} aria-label="추천 패널 접기"><Icon name="close" size={16} /></button></div>
-      <div className={styles.rightDockBody} data-picking={showPicker}>
-        {showPicker ? <StageConsole onChoose={() => setPicking(false)} /> : <><TrackDock /><RecommendationJar onPick={() => togglePicking(true)} /></>}
+      <div data-dock-body className={styles.rightDockBody} data-picking={showPicker}>
+        {showPicker ? <StageConsole key={tour?.index} showTable={scene?.table} onChoose={() => setPicking(false)} /> : <><TrackDock key={tour?.index} /><RecommendationJar onPick={() => togglePicking(true)} /></>}
       </div>
     </LiquidGlass>}
     {/* The overview map folds into a single map button in its corner, and opens from it again. */}
     {mapOpen ? <MiniMapDock bounds={webgl ? mapBounds : null} onClose={() => toggleMap(false)} />
       : <LiquidGlass className={styles.mapButton}><button data-map-open aria-label="전체 지도 열기" title="전체 지도" aria-controls="miniMapDock" onClick={() => toggleMap(true)}><Icon name="map" size={20} /></button></LiquidGlass>}
+    {tour && <WalkthroughLayers ready={!transitioning} color={catalog.genreById.get('experimental')!.color} />}
     <div className="srOnly" role="status" aria-live="polite">{!transitioning && (subgenre ? `${genre!.name}, ${subgenre.name}. ${subgenre.trackIds.length}곡. 방문 ${state.visits[subgenre.id] ?? 0}회.` : genre ? `${genre.name}. 방문 ${state.genreVisits[genre.id] ?? 0}회. 세부장르 ${genre.subgenreIds.length}개.` : '전체 음악 지도. 15개 장르, 4961곡.')}</div>
   </main>
 }

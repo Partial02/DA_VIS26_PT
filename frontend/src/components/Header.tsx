@@ -43,7 +43,8 @@ export function Header({ part, chapter }: { part: Part; chapter: number }) {
           <li><a href="#/story" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={story && chapter === 0 ? 'page' : undefined}><span>00</span>인트로</a></li>
           {storyPages.map((item, index) => <li key={item.title}><a href={`#/story/${index + 1}`} onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={story && chapter === index + 1 ? 'page' : undefined}><span>{String(index + 1).padStart(2, '0')}</span>{item.title}</a></li>)}
         </ol>
-        <a href="#/explore" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={part === 'explore' ? 'page' : undefined}>Part 2 · 음악 탐색</a>
+        <a href="#/explore" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={part === 'explore' && chapter === 0 ? 'page' : undefined}>Part 2 · 음악 탐색</a>
+        <ol className={styles.chapterNav}><li><a href="#/explore/tour" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={part === 'explore' && chapter === 1 ? 'page' : undefined}>인터페이스 워크스루</a></li></ol>
         <a href="#/method" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={part === 'method' && chapter === 0 ? 'page' : undefined}>Part 3 · 데이터와 방법</a>
         <ol className={styles.chapterNav}>
           {methodSlides.slice(1).map((item, index) => <li key={item.title}><a href={`#/method/${index + 1}`} onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={part === 'method' && chapter === index + 1 ? 'page' : undefined}><span>{String(index + 1).padStart(2, '0')}</span>{item.title}</a></li>)}

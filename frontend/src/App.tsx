@@ -6,6 +6,8 @@ import type { CategoryModel } from './domain/category'
 import { ExperienceProvider } from './state/ExperienceContext'
 import { AmbientBackground } from './components/AmbientBackground'
 import { Header } from './components/Header'
+import { WalkthroughController } from './walkthrough/WalkthroughController'
+import type { ExploreSnapshot } from './components/Explore'
 import { Explore } from './components/Explore'
 import { IntroPage, StoryPages } from './presentation/StoryPages'
 import { MethodSlides, methodSlides } from './presentation/method/MethodSlides'
@@ -17,6 +19,7 @@ export type Part = 'story' | 'explore' | 'method' | 'appendix'
 
 /** Part 1 발표 `#/story[/1–6]`, Part 2 탐색 `#/explore`, Part 3 방법 `#/method[/n]`. */
 function parseHash(): { part: Part; chapter: number } {
+  if (location.hash === '#/explore/tour') return { part: 'explore', chapter: 1 }
   if (location.hash === '#/explore') return { part: 'explore', chapter: 0 }
   const appendix = location.hash.match(/^#\/appendix(?:\/(\d+))?$/)
   if (appendix) return { part: 'appendix', chapter: Math.min(Number(appendix[1] ?? 0), appendixSlides.length - 1) }
@@ -33,12 +36,15 @@ function Experience({ route }: { route: ReturnType<typeof parseHash> }) {
   const [displayed, setDisplayed] = useState(route)
   const [changing, setChanging] = useState(false)
   const current = useRef(route)
+  const freeExplore = useRef<ExploreSnapshot>({})
+  const touring = displayed.part === 'explore' && displayed.chapter === 1
   const stage = useRef<HTMLDivElement>(null)
   const drift = useRef({ depth: 0 })
   useLayoutEffect(() => {
     const previous = current.current
+    if (previous.part === 'explore' && previous.chapter === 0 && route.part !== 'explore') freeExplore.current = {}
     // Appendix slides change inside their own page, so moving between them needs no fade.
-    if (previous.part === route.part && (previous.chapter === route.chapter || route.part === 'appendix')) {
+    if (previous.part === route.part && (previous.chapter === route.chapter || route.part === 'appendix' || route.part === 'explore')) {
       current.current = route
       setDisplayed(route)
       gsap.set(stage.current, { opacity: 1 })
@@ -61,12 +67,14 @@ function Experience({ route }: { route: ReturnType<typeof parseHash> }) {
   }, [changing])
   return <div className="app">
     <AmbientBackground cover={displayed.part === 'story' && displayed.chapter === 0} exploring={displayed.part === 'explore'} drift={drift} />
-    <Header part={displayed.part} chapter={displayed.chapter} />
-    <div ref={stage} className="routeStage" inert={changing} aria-busy={changing}>
-      {displayed.part === 'story' ? displayed.chapter === 0 ? <IntroPage /> : <StoryPages page={displayed.chapter} />
-        : displayed.part === 'method' ? <MethodSlides slide={displayed.chapter} />
-        : displayed.part === 'appendix' ? <AppendixSlides slide={displayed.chapter} /> : <Explore />}
-    </div>
+    <WalkthroughController active={touring}>
+      <Header part={displayed.part} chapter={displayed.chapter} />
+      <div ref={stage} className="routeStage" inert={changing} aria-busy={changing}>
+        {displayed.part === 'story' ? displayed.chapter === 0 ? <IntroPage /> : <StoryPages page={displayed.chapter} />
+          : displayed.part === 'method' ? <MethodSlides slide={displayed.chapter} />
+          : displayed.part === 'appendix' ? <AppendixSlides slide={displayed.chapter} /> : <Explore key={touring ? 'tour' : 'free'} snapshot={touring ? undefined : freeExplore.current} />}
+      </div>
+    </WalkthroughController>
   </div>
 }
 
