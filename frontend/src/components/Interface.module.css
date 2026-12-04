@@ -13,6 +13,7 @@
 .mainNav[hidden] { display: none; }
 .mainNav a { display: flex; gap: 9px; align-items: center; font-size: 12px; letter-spacing: .3px; color: #b4a7c5; padding: 12px 0; transition: color .2s; }
 .mainNav a[aria-current], .mainNav a:hover { color: #d6cce6; }
+.partLabel { padding: 12px 0; color: #d6cce6; font-size: 12px; letter-spacing: .3px; }
 .chapterNav { list-style: none; padding: 0 0 12px; margin: 0; border-bottom: 1px solid var(--line); }
 .chapterNav a { padding: 9px 8px; border-radius: 9px; }
 .chapterNav a span { color: #887a9c; font-size: 10px; font-variant-numeric: tabular-nums; }
