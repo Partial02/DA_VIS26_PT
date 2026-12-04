@@ -59,7 +59,7 @@ export function MiniMap({ bounds }: { bounds: Position[] | null }) {
 /** The overview map, docked at the lower left beside the tool rail, which opens and closes it. */
 export function MiniMapDock({ bounds, onClose }: { bounds: Position[] | null; onClose: () => void }) {
   return <LiquidGlass as="section" id="miniMapDock" className={styles.miniMapDock} aria-labelledby="miniMapTitle">
-    <div className={styles.miniMapHeader}><Icon name="map" size={14} /><span id="miniMapTitle">전체 지도</span>
+    <div className={styles.miniMapHeader}><h2 id="miniMapTitle" className={styles.panelTitle}><Icon name="map" size={14} />전체 지도</h2>
       <button onClick={onClose} aria-label="전체 지도 닫기" title="전체 지도 닫기"><Icon name="close" size={14} /></button></div>
     <div className={styles.miniMapBody}><MiniMap bounds={bounds} /></div>
   </LiquidGlass>

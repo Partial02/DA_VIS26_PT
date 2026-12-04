@@ -24,7 +24,7 @@ export function VisitPanel() {
   return <div>
     <div className={styles.visitOverview}>
       <div className={styles.visitOverviewHeader}>
-        <div><span className={styles.visitOverviewLabel}>탐색률</span><strong>{coverage}<small>%</small></strong></div>
+        <div><span className={styles.visitOverviewLabel}><Icon name="map" size={14} />탐색률</span><strong>{coverage}<small>%</small></strong></div>
         <span className={styles.visitOverviewCount}>{explored}<span> / {regions.length}</span></span>
       </div>
       <div className={styles.visitAtlas} role="img" aria-label={`탐색률 ${coverage}%, 전체 ${regions.length}개 영역 중 ${explored}개 방문`}>
