@@ -393,5 +393,5 @@
   .explorer[data-tour] .mapButton { left: 8px; right: auto; top: 64px; }
   .explorer[data-tour][data-system='true'][data-map='false'] .mapButton { top: 108px; }
   .explorer[data-tour][data-system='true'][data-map='false'] .leftTools { top: 162px; }
-  .explorer[data-tour][data-system='true'][data-map='false'][data-dock='true'] [data-tour-camera] { top: 116px; }
+  .explorer[data-tour][data-system='true'][data-map='false'][data-dock='true'] [data-tour-camera] { top: 146px; }
 }
