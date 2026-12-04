@@ -381,13 +381,15 @@
   .explorer[data-tour] .worldHeading { top: 77px; }
 }
 
+@media (max-width: 600px) {
+  .explorer[data-tour][data-system='true'][data-map='false'] .mapButton { left: 8px; right: auto; top: 108px; }
+  .explorer[data-tour][data-system='true'][data-map='false'] .leftTools { top: 162px; }
+}
 @media (max-width: 600px) and (max-height: 650px) {
   .explorer[data-tour] { --tour-mobile-dock: 35%; }
   .explorer[data-tour][data-dock='true'] .leftTools { top: 118px; }
   .explorer[data-tour][data-map='true'] .miniMapDock { width: 84px; top: 64px; }
   .explorer[data-tour] .mapButton { left: 8px; right: auto; top: 64px; }
-  .explorer[data-tour][data-system='true'][data-map='false'] .mapButton { top: 108px; }
-  .explorer[data-tour][data-system='true'][data-map='false'] .leftTools { top: 162px; }
   .explorer[data-tour][data-system='true'][data-map='false'][data-dock='true'] [data-tour-camera] { top: 146px; }
 }
 
