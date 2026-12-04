@@ -5,6 +5,7 @@ import { experienceReducer, initialState } from '../state/reducer'
 import type { Action, ExperienceState } from '../state/reducer'
 import { cueScene, makeScenes, prepareScenes } from './scenes'
 import type { TourScene } from './scenes'
+import script from './script.md?raw'
 
 interface Walkthrough {
   scene: TourScene
@@ -38,7 +39,7 @@ function reduceSession(session: Session, action: Cue | Action): Session {
 export function WalkthroughController({ children, active }: { children: ReactNode; active: boolean }) {
   const free = useExperience()
   const { catalog } = free
-  const scenes = useMemo(() => active ? makeScenes(catalog) : [], [active, catalog])
+  const scenes = useMemo(() => active ? makeScenes(catalog, script) : [], [active, catalog])
   const prepared = useMemo(() => prepareScenes(scenes), [scenes])
   const [session, dispatch] = useReducer(reduceSession, prepared, startSession)
   // Swap sessions before rendering the first frame of the new route.

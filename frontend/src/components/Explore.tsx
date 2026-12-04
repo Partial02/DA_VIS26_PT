@@ -71,7 +71,7 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
   // Arriving somewhere new always shows that place's own panel.
   const viewKey = JSON.stringify(view)
   const lastView = useRef(viewKey)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (lastView.current !== viewKey) setPicking(false)
     lastView.current = viewKey
   }, [viewKey])
@@ -83,7 +83,7 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
     setDockOpen(scene.dock)
     setMapOpen(scene.map ?? false)
     setActivePanel(scene.panel ?? null)
-    setPicking(false)
+    setPicking(scene.picker ?? false)
     setDockWidth(440)
   }, [scene])
   useLayoutEffect(() => {
@@ -100,7 +100,7 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
       }
     })
     return () => cancelAnimationFrame(frame)
-  }, [scene, dockOpen])
+  }, [scene, dockOpen, picking])
   useLayoutEffect(() => {
     const annotation = scene?.annotation?.target
     if (!activePanel || transitioning || !annotation || !('selector' in annotation)) return

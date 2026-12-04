@@ -19,6 +19,7 @@ export interface TourScene {
   map?: boolean
   panel?: 'genres' | 'visits'
   table?: boolean
+  picker?: boolean
   highlight?: string
   cameraFocus?: string
   cinematic?: 'opening' | 'recap'
@@ -32,44 +33,65 @@ export interface TourScene {
   scrollTo?: { anchor: string; align?: 'nearest' }
 }
 
-export function makeScenes(catalog: Catalog): TourScene[] {
+export function makeScenes(catalog: Catalog, markdown: string): TourScene[] {
   const home = { level: 'universe' } as const
   const genreId = 'experimental'
-  const genre = { level: 'genre', genreId } as const
   const system = (name: string): Destination => ({ level: 'system', genreId, subgenreId: genreId + '--' + name })
   const noise = 'experimental--noise'
+  const avantGarde = 'experimental--avant-garde'
   const cell = catalog.categories!.model.categories.findIndex(item => item.key === 'experimental_synth')
-  const track = scoredPlaylist(catalog, noise, [cell])[0].track
-  return [
-    { title: '음악의 우주를 탐험해 볼까요', view: home, dock: false, cinematic: 'opening', cameraSeconds: 1.55, subtitle: true,
-      text: `별 하나가 곡 한 곡입니다. ${catalog.tracks.length.toLocaleString('ko-KR')}곡이 펼쳐진 이 지도에서 장르를 고르고, 그 안의 소리를 찾아가 볼게요.` },
-    { title: '장르 안의 악기 구슬', view: home, dock: true, dockEntrance: true, pickedGenre: genreId, scrollTo: { anchor: 'orbs', align: 'nearest' },
-      text: '같은 장르에서 자주 쓰이는 악기일수록 구슬이 큽니다. 다른 장르보다 두드러지는 악기는 더 진하고, 무늬로 악기군을 구분합니다.',
-      annotation: { target: { selector: '[data-tour-anchor="orbs"]' }, label: 'Experimental · 악기군' } },
-    { title: '장르 × 악기', view: home, dock: true, pickedGenre: genreId, cell, table: true, scrollTo: { anchor: 'table' },
-      text: '행은 장르, 열은 악기군입니다. 히트맵의 진하기와 버블의 크기는 사용 비율을 보여줍니다. 칸이나 행·열을 눌러 조합을 고를 수 있습니다.',
-      annotation: { target: { selector: '[data-tour-anchor="table-switch"]' }, label: '히트맵 / 버블' } },
-    { title: '별 사이의 거리 읽기', view: home, dock: false, highlight: genreId, cameraFocus: genreId, subtitle: true,
-      text: 't-SNE는 장르·세부장르·악기 태그가 비슷한 곡을 가까이 배치합니다. 가는 선은 일부 곡 쌍을 잇고, 구형으로 조정한 화면 거리는 실제 음향 차이와 다를 수 있습니다.',
-      annotation: { target: { spaceId: genreId }, label: '대장르 · 같은 색으로 빛나는 곡' } },
-    { title: '지도에서 장르 찾기', view: home, dock: false, panel: 'genres', highlight: genreId,
-      text: '왼쪽 목록에서 이름을 찾거나 지도에서 별을 가리켜 보세요. 같은 장르의 별이 함께 물들고, 이름을 누르면 그 안으로 들어갑니다.',
-      annotation: { target: { selector: '[data-genre-option="experimental"]' }, label: '지도와 같은 장르' } },
-    { title: 'Experimental 안의 Noise', view: genre, dock: false, highlight: noise,
-      text: '연한 장르색 사이에서 Noise에 속한 별만 진하게 빛납니다. 드래그로 회전하고, 오른쪽 드래그로 이동하고, 휠로 가까이 다가갈 수 있습니다.',
-      annotation: { target: { spaceId: noise, fallback: '#worldTitle' }, label: '세부장르에 속한 곡' } },
-    { title: '별과 플레이리스트', view: system('noise'), dock: true, cell, track: track.id, cameraFocus: track.id,
-      text: '별의 크기는 곡 점수를 나타냅니다. 별이나 오른쪽 목록에서 같은 곡을 눌러 보세요. 재생하면 별빛과 아래의 음악 막대가 소리에 반응합니다.',
-      annotation: { target: { spaceId: track.id, fallback: '[data-track-id="' + track.id + '"]' }, label: '플레이리스트에서 선택된 곡' } },
-    { title: '미니맵에 남은 경로', view: system('avant-garde'), dock: true, map: true, cell, scrollTo: { anchor: 'recommendations' },
-      text: 'Noise에서 Avant-Garde로 옮겨 왔습니다. 미니맵의 선은 방문 경로, 고리는 현재 위치, 점선은 카메라 시야입니다. 오른쪽 아래 카드와 필터에서 다음 탐색을 고릅니다.',
-      annotation: { target: { selector: '[data-tour-anchor="map-trail"]' }, label: 'Noise → Avant-Garde' } },
-    { title: '방문 기록 읽기', view: home, dock: false, panel: 'visits',
-      text: '탐색률은 한 번이라도 방문한 영역의 비율입니다. 큰 막대는 전체 장르 방문 중 비중, 작은 막대는 해당 장르 안에서의 방문 비중입니다. 다시 찾은 장르의 별에는 색과 밝기가 쌓입니다.',
-      annotation: { target: { selector: '[data-genre-id="experimental"]' }, label: '이번 탐색에서 방문한 장르' } },
-    { title: '우리가 지나온 별자리', view: home, dock: false, cinematic: 'recap', cameraSeconds: .85, subtitle: true,
-      text: '방금 둘러본 영역이 방문한 순서대로 하나씩 밝아집니다.' },
+  const drums = catalog.categories!.model.categories.findIndex(item => item.key === 'experimental_drums')
+  const [{ track }] = scoredPlaylist(catalog, noise, [cell])
+  const stages: (Omit<TourScene, 'title' | 'text' | 'annotation'> & { annotation?: Omit<TourAnnotation, 'label'> })[] = [
+    { view: home, dock: false, cinematic: 'opening', cameraSeconds: 1.55, subtitle: true },
+    { view: home, dock: false, panel: 'genres', cameraSeconds: .45,
+      annotation: { target: { selector: '#exploreTools h2' } } },
+    { view: home, dock: false, panel: 'visits', cameraSeconds: .45,
+      annotation: { target: { selector: '#exploreTools [role="img"]' } } },
+    { view: home, dock: false, map: true, cameraSeconds: .45,
+      annotation: { target: { selector: '#miniMapTitle' } } },
+    { view: home, dock: true, dockEntrance: true, cameraSeconds: .45,
+      annotation: { target: { selector: '#recommendationDock h2' } } },
+    { view: home, dock: true, pickedGenre: genreId, scrollTo: { anchor: 'orbs', align: 'nearest' },
+      annotation: { target: { selector: '[data-tour-anchor="orbs"]' } } },
+    { view: home, dock: true, pickedGenre: genreId, cell, table: true, scrollTo: { anchor: 'table' },
+      annotation: { target: { selector: '[data-tour-anchor="table-switch"]' } } },
+    { view: home, dock: true, pickedGenre: genreId, cell, scrollTo: { anchor: 'top-subgenre-pick', align: 'nearest' },
+      annotation: { target: { selector: `[data-subgenre-pick="${noise}"]` } } },
+    { view: home, dock: true, pickedGenre: genreId, cell, highlight: genreId, cameraFocus: genreId, subtitle: true,
+      scrollTo: { anchor: 'top-subgenre-pick', align: 'nearest' }, annotation: { target: { spaceId: genreId } } },
+    { view: system('noise'), dock: true, cell, track: track.id, cameraFocus: track.id,
+      annotation: { target: { selector: '[data-tour-anchor="track-list"]' } } },
+    { view: system('noise'), dock: true, cell, track: track.id, cameraFocus: track.id, cameraSeconds: .35,
+      annotation: { target: { selector: `[data-track-id="${track.id}"]` } } },
+    { view: system('noise'), dock: true, cell, track: track.id, cameraFocus: track.id, cameraSeconds: .35, scrollTo: { anchor: 'recommendations' },
+      annotation: { target: { selector: '[data-pick-entry]' } } },
+    { view: system('noise'), dock: true, pickedGenre: genreId, cell: drums, picker: true, track: track.id,
+      cameraFocus: track.id, cameraSeconds: .35, scrollTo: { anchor: 'top-subgenre-pick', align: 'nearest' },
+      annotation: { target: { selector: `[data-subgenre-pick="${avantGarde}"]` } } },
+    { view: system('avant-garde'), dock: true, map: true, cell: drums,
+      annotation: { target: { selector: '[data-tour-anchor="map-trail"]' } } },
+    { view: home, dock: false, panel: 'visits',
+      annotation: { target: { selector: '[data-genre-id="experimental"]' } } },
+    { view: home, dock: false, cinematic: 'recap', cameraSeconds: .85, subtitle: true },
   ]
+  const copy = new Map<number, { title: string; text: string; label?: string }>()
+  for (const section of markdown.split(/^## /m).slice(1)) {
+    const [heading, ...body] = section.trim().split(/\r?\n/)
+    const match = heading.match(/^(\d+)\s+(.+)$/)
+    if (!match) continue
+    const [first, ...rest] = body.filter(line => line.trim())
+    const label = first?.startsWith('> ') ? first.slice(2).trim() : undefined
+    const text = (label ? rest : [first, ...rest]).join(' ').trim()
+      .replaceAll('{{trackCount}}', catalog.tracks.length.toLocaleString('ko-KR'))
+    copy.set(Number(match[1]), { title: match[2].trim(), text, label })
+  }
+  return stages.map(({ annotation, ...stage }, index) => {
+    const content = copy.get(index + 1)
+    if (!content) throw new Error(`Missing walkthrough script heading for scene ${index + 1}`)
+    const { title, text, label } = content
+    return { ...stage, title, text, annotation: annotation ? { ...annotation, label: label ?? title } : undefined }
+  })
 }
 
 /** Rehearse the route with the same arrival rules as manual navigation. Keep each pre-arrival state. */

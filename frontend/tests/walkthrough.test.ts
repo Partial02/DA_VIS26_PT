@@ -1,18 +1,57 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { indexCatalog } from '../src/domain/catalog.ts'
+import { indexCatalog, scoredPlaylist } from '../src/domain/catalog.ts'
+import { rankRecommendations, topGenreDestinations } from '../src/domain/recommendations.ts'
 import { experienceReducer, initialState } from '../src/state/reducer.ts'
 import { cueScene, makeScenes, prepareScenes } from '../src/walkthrough/scenes.ts'
 import { visitedRevealOrder } from '../src/walkthrough/visitedReveal.ts'
 
 const load = (name: string) => JSON.parse(readFileSync(new URL('../public/data/' + name, import.meta.url), 'utf8'))
 const catalog = indexCatalog(load('music-catalog.json'), load('category-model.json'))
-const scenes = makeScenes(catalog)
+const script = readFileSync(new URL('../src/walkthrough/script.md', import.meta.url), 'utf8')
+const scenes = makeScenes(catalog, script)
 const prepared = prepareScenes(scenes)
+const noise = 'experimental--noise'
+const avantGarde = 'experimental--avant-garde'
+const noiseIndex = scenes.findIndex(scene => scene.view.level === 'system' && scene.view.subgenreId === noise)
+const nextIndex = scenes.findIndex(scene => scene.view.level === 'system' && scene.view.subgenreId === avantGarde)
+
+test('the tour enters from the recommendation dock and shows the map as an alternate route', () => {
+  const ranking = prepared[noiseIndex - 2]
+  const alternate = scenes[noiseIndex - 1]
+  assert.equal(ranking.view.level, 'universe')
+  assert.equal(rankRecommendations(catalog, ranking.selection, ranking.genreVisits)[0].subgenreId, noise)
+  assert.equal(alternate.view.level, 'universe')
+  assert.ok(alternate.dock && alternate.subtitle)
+  assert.equal(alternate.highlight, 'experimental')
+  assert.deepEqual(prepared[noiseIndex - 1].selection, ranking.selection)
+  assert.equal(scenes.slice(0, noiseIndex).every(scene => scene.view.level === 'universe'), true)
+})
+
+test('the top track is the live playback target before the next recommendations', () => {
+  const [first, playback, suggestions, filter] = prepared.slice(noiseIndex, nextIndex)
+  const playlist = scoredPlaylist(catalog, noise, first.selection)
+  const trackId = playlist[0].track.id
+  assert.equal(first.selectedTrackId, trackId)
+  assert.equal(playback.selectedTrackId, trackId)
+  assert.deepEqual(scenes[noiseIndex + 1].annotation?.target, { selector: `[data-track-id="${trackId}"]` })
+  assert.deepEqual(suggestions.view, first.view)
+  assert.equal(suggestions.selectedTrackId, trackId)
+  const ranked = rankRecommendations(catalog, suggestions.selection, suggestions.genreVisits)
+  assert.ok(topGenreDestinations(ranked.filter(pick => pick.subgenreId !== noise)).some(pick => pick.subgenreId === avantGarde))
+
+  assert.equal(scenes[nextIndex - 1].picker, true)
+  assert.deepEqual(filter.view, first.view)
+  assert.notDeepEqual(filter.selection, first.selection)
+  assert.equal(rankRecommendations(catalog, filter.selection, filter.genreVisits)[0].subgenreId, avantGarde)
+  assert.deepEqual(prepared[nextIndex].selection, filter.selection)
+  assert.ok(scenes[nextIndex].map)
+})
 
 test('tour targets exist in the live map, playlist and picker', () => {
   for (const scene of scenes) {
+    assert.ok(scene.title && scene.text)
     if (scene.view.level !== 'universe') assert.ok(catalog.genreById.has(scene.view.genreId))
     if (scene.view.level === 'system') {
       const sub = catalog.subgenreById.get(scene.view.subgenreId)!
@@ -24,25 +63,37 @@ test('tour targets exist in the live map, playlist and picker', () => {
   }
 })
 
+test('the walkthrough uses edited Markdown headings, labels and text', () => {
+  const [opening, instruments] = makeScenes(catalog, script.replace(/^## 02 [\s\S]*?(?=^## 03 )/m,
+    '## 02 악기 실험\n\n> 악기 라벨\n\n**구슬 크기**는 사용 비율을 나타냅니다.\n\n'))
+  assert.match(opening.text, /\*\*4,961곡\*\*/)
+  assert.equal(instruments.title, '악기 실험')
+  assert.equal(instruments.annotation?.label, '악기 라벨')
+  assert.equal(instruments.text, '**구슬 크기**는 사용 비율을 나타냅니다.')
+})
+
 test('reversing and interrupting tour flights restores the same trail without affecting free exploration', () => {
   let serial = 0
-  for (const i of [6, 7, 6, 7, 8]) {
+  for (const i of [noiseIndex, noiseIndex + 1, nextIndex - 1, nextIndex, nextIndex - 1, noiseIndex, nextIndex, nextIndex + 1]) {
     const state = cueScene(prepared[i], ++serial)
     assert.equal(experienceReducer(state, { type: 'arrive', transition: serial - 1 }), state)
     const arrived = experienceReducer(state, { type: 'arrive', transition: serial })
-    const trail = ['experimental--noise', 'experimental--avant-garde'].slice(0, i === 6 ? 1 : 2)
+    const trail = i < nextIndex ? [noise] : [noise, avantGarde]
     assert.deepEqual(arrived.history, trail)
-    assert.equal(arrived.genreVisits.experimental, trail.length + 1)
+    assert.equal(arrived.genreVisits.experimental, trail.length)
     assert.equal(experienceReducer(arrived, { type: 'arrive', transition: serial }), arrived)
   }
   assert.deepEqual(cueScene(prepared[0], ++serial).visits, {})
   assert.deepEqual(initialState.history, [])
 })
 
-test('the intro opens the map before the recommendation dock and the recap returns to the overview', () => {
+test('the intro tours the tools before opening the recommendation dock, and the recap returns to the map', () => {
   assert.equal(scenes[0].cinematic, 'opening')
-  assert.equal(scenes[0].dock, false)
-  assert.equal(scenes[1].dock, true)
+  assert.equal(scenes[1].panel, 'genres')
+  assert.equal(scenes[2].panel, 'visits')
+  assert.equal(scenes[3].map, true)
+  assert.equal(scenes.findIndex(scene => scene.dock), 4)
+  assert.ok(scenes[4].dockEntrance)
   const closing = scenes.at(-1)!
   assert.equal(closing.cinematic, 'recap')
   assert.equal(closing.view.level, 'universe')
