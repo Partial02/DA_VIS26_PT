@@ -6,7 +6,7 @@
 <title>INNER//VERSE · Appendix · Part 1 시각화</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&family=Noto+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&family=Noto+Sans+KR:wght@300;400;500;600&family=Unbounded:wght@300;400&display=swap" rel="stylesheet">
 <style>
 /* Appendix «Part 1 시각화», after Part 3. Colors, type and boxes follow Part 3 (Method.module.css, tokens.css). */
 :root {
@@ -37,6 +37,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid #b1a1d6; outline-offs
 /* cover: same as the Part 3 cover */
 .cover { height: 100%; padding: 60px 8vw; display: flex; flex-direction: column; justify-content: center; }
 .cover[hidden] { display: none; }
+.cover:has(.coverSub) { padding-bottom: calc(60px + 5vh); }
+.cover:has(.coverSub) h1 { color: #ffffff; font-family: Unbounded, "Noto Sans KR", sans-serif; font-weight: 300; font-size: clamp(56px, 8.6vw, 168px); line-height: 1.08; letter-spacing: -.03em; }
+.coverSub { margin: 26px 0 0; font-family: Unbounded, "Noto Sans KR", sans-serif; font-size: clamp(16px, 1.45vw, 26px); font-weight: 400; line-height: 1.5; letter-spacing: -.01em; color: #9c9aa5; word-break: keep-all; }
 .eyebrow { margin: 0 0 18px; font-size: 13px; letter-spacing: 3px; color: var(--violet); }
 .cover h1 { margin: 0; font-size: clamp(44px, 6.4vw, 124px); font-weight: 300; line-height: 1.2; letter-spacing: -.06em; color: #e9e2ef; word-break: keep-all; }
 .cover em { font-family: inherit; font-style: normal; font-weight: inherit; color: #bba8d5; }
@@ -586,7 +589,7 @@ function renderCover() {
   if (pageEl) pageEl.hidden = true;
   if (summaryEl) summaryEl.hidden = true;
   if (!coverEl) {
-    slideRoot.insertAdjacentHTML('beforeend', `<div class="cover"><h1><em>Appendix</em></h1></div>`);
+    slideRoot.insertAdjacentHTML('beforeend', `<div class="cover"><h1>Appendix</h1><p class="coverSub">Part 1 시각화에 대한 정당화</p></div>`);
     coverEl = slideRoot.lastElementChild;
   }
   coverEl.hidden = false;
