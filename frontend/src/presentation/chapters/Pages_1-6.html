@@ -3373,6 +3373,38 @@
   const sectorsOnScreen = [];
   let screenOrder = [];
   let onScreen = true;
+  // Bars behave like keys: hovering half-presses a bar, holding the pointer (or Enter/Space) presses it fully.
+  const pressTravel = 26;
+  const press = sectors.map(() => 0);
+  let pressedBar = -1, pressClock = 0;
+  function pressTarget(index) {
+    if (index === pressedBar) return 1;
+    const hovered = hoveredBar >= 0 ? hoveredBar : hoveredLabel >= 0 ? hoveredLabel : focusedLabel;
+    return index === hovered ? .5 : 0;
+  }
+  function stepPress() {
+    const now = performance.now();
+    const dt = pressClock ? Math.min(.05, (now - pressClock) / 1000) : .016;
+    pressClock = now;
+    let moving = false;
+    press.forEach((value, index) => {
+      const target = pressTarget(index);
+      let next = motion.matches ? target : value + (target - value) * (1 - Math.exp(-dt * 16));
+      if (Math.abs(target - next) < .002) next = target;
+      press[index] = next;
+      if (next !== target) moving = true;
+    });
+    return moving;
+  }
+  function liftOf(sector, index, t) {
+    const bob = motion.matches ? 0 : sector.amplitude * Math.sin(t / sector.period * tau + sector.phase);
+    return bob * (1 - press[index]) - press[index] * pressTravel;
+  }
+  function pressBar(index) { pressedBar = index; queueDraw(); }
+  function releaseBar() { if (pressedBar < 0) return; pressedBar = -1; queueDraw(); }
+  window.addEventListener('pointerup', releaseBar);
+  window.addEventListener('pointercancel', releaseBar);
+  window.addEventListener('blur', releaseBar);
 
   const controls = sectors.map((sector, index) => {
     const button = document.createElement('button');
@@ -3386,6 +3418,9 @@
     amount.textContent = sector.value.toFixed(1);
     button.append(year, amount);
     button.addEventListener('click', () => select(index));
+    button.addEventListener('pointerdown', () => pressBar(index));
+    button.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') pressBar(index); });
+    button.addEventListener('keyup', releaseBar);
     button.addEventListener('pointerenter', event => {
       if (event.pointerType !== 'touch') hoveredLabel = index;
       queueDraw();
@@ -3641,9 +3676,9 @@
     ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     ctx.clearRect(0, 0, w, h);
     drawBackground(project, t);
+    const pressMoving = stepPress();
     const drawOrder = sectors.map((sector, index) => {
-      const lift = motion.matches ? 0
-        : sector.amplitude * Math.sin(t / sector.period * tau + sector.phase);
+      const lift = liftOf(sector, index, t);
       return { index, depth: project(sector.depthPoint, lift).z, projectBar: point => project(point, lift) };
     }).sort((a, b) => a.depth - b.depth);
 
@@ -3676,7 +3711,7 @@
       }
     }
     surface.drawImage(buffer, 0, 0);
-    if (playing || previousHover !== hoveredBar) queueDraw();
+    if (playing || pressMoving || previousHover !== hoveredBar) queueDraw();
   }
 
   function queueDraw() {
@@ -3729,6 +3764,10 @@
     queueDraw();
   });
   hero.addEventListener('pointerleave', resetPointer);
+  hero.addEventListener('pointerdown', event => {
+    if (event.target.closest('a,button,.revenue-line-panel') || hoveredBar < 0) return;
+    pressBar(hoveredBar);
+  });
   hero.addEventListener('click', event => {
     if (event.target.closest('a,button,.revenue-line-panel')) return;
     const bounds = plot.getBoundingClientRect();
@@ -3772,8 +3811,9 @@
     const stageBounds = story.stage.getBoundingClientRect();
     const offsetX = bounds.left - stageBounds.left;
     const offsetY = bounds.top - stageBounds.top;
-    const bar = sectors.find(sector => sector.year === '2025');
-    const lift = motion.matches ? 0 : bar.amplitude * Math.sin(sceneTime / bar.period * tau + bar.phase);
+    const barIndex = sectors.findIndex(sector => sector.year === '2025');
+    const bar = sectors[barIndex];
+    const lift = liftOf(bar, barIndex, sceneTime);
     const project = projector();
     return bar.dots.map(dot => {
       const point = project(dot, lift);
@@ -4062,7 +4102,7 @@
   function camera() {
     const small = width < 701;
     const pitch = small ? .91 : 1.10;
-    const roll = small ? -.028 : -.043;
+    const roll = (small ? -.028 : -.043) + 1.5 * radians; // right side pressed down a little
     const cosine = Math.cos(pitch);
     const sine = Math.sin(pitch);
     const cosRoll = Math.cos(roll);
@@ -4093,7 +4133,7 @@
       height * (small ? .77 : .79) / (bounds.south - bounds.north));
     const frameCenterX = width * (small ? .525 : .565);
     const centerX = frameCenterX - (bounds.west + bounds.east) * .5 * scale;
-    const centerY = height * (small ? .55 : .60) - (bounds.north + bounds.south) * .5 * scale;
+    const centerY = height * (small ? .58 : .64) - (bounds.north + bounds.south) * .5 * scale;
 
     function project(x, y) {
       const point = rawProjection(x, y);

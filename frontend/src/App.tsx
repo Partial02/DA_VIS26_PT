@@ -60,7 +60,7 @@ function Experience({ route }: { route: ReturnType<typeof parseHash> }) {
     if (!changing) stage.current?.querySelector<HTMLElement>('main[tabindex]')?.focus({ preventScroll: true })
   }, [changing])
   return <div className="app">
-    <AmbientBackground cover={displayed.part === 'story' && displayed.chapter === 0} exploring={displayed.part === 'explore'} drift={drift} />
+    <AmbientBackground cover={false} exploring={displayed.part === 'explore'} drift={drift} />
     <Header part={displayed.part} chapter={displayed.chapter} />
     <div ref={stage} className="routeStage" inert={changing} aria-busy={changing}>
       {displayed.part === 'story' ? displayed.chapter === 0 ? <IntroPage /> : <StoryPages page={displayed.chapter} />
