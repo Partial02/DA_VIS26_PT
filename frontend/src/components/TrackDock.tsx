@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import { jamendoPlayer, jamendoTrackUrl } from '../audio/jamendo'
 import { formatDuration, scoredPlaylist } from '../domain/catalog'
 import { useExperience } from '../state/ExperienceContext'
+import { LogicTag } from '../logic/LogicUI'
 import { useReducedMotion } from '../state/useReducedMotion'
 import { Icon } from './Icon'
 import styles from './Interface.module.css'
@@ -44,6 +45,7 @@ function JamendoPlayerBar() {
   // Leaving the subgenre unmounts the dock; stop the song with it.
   useEffect(() => () => jamendoPlayer.stop(), [])
   return <div className={styles.player}>
+    <LogicTag topic="data" focus="audio" label="TRACK_ID → Jamendo" />
     <div className={styles.playerRow}>
       <button className={styles.playButton} onClick={() => jamendoPlayer.toggle()} disabled={!player.trackId || player.loading}
         aria-label={player.playing ? '일시정지' : '재생'}><Icon name={player.playing ? 'pause' : 'play'} size={16} /></button>
@@ -73,7 +75,8 @@ export function TrackDock() {
   const color = subgenreId ? catalog.genreById.get(catalog.subgenreById.get(subgenreId)!.genreId)!.color : undefined
   if (!scored.length) return null
   return <aside className={styles.trackDock} aria-label="현재 영역의 플레이리스트" style={{ '--genre-color': color } as CSSProperties}>
-    <div className={styles.panelHeading}><span>플레이리스트 · {scored.length.toLocaleString()}곡</span><span>{state.selection.length ? '고른 범주에 어울리는 순' : '대표성·길이 순'}</span></div>
+    <div className={styles.panelHeading}><span>플레이리스트 · {scored.length.toLocaleString()}곡</span><span>{state.selection.length ? '고른 범주에 어울리는 순' : '대표성·길이 순'}</span>
+      <LogicTag topic="playlist" label="곡 순서" inline /></div>
       <div className={styles.trackList}>{scored.map(({ track, score }, index) => <button key={track.id}
         className={`${styles.trackCard} ${current?.id === track.id ? styles.activeTrack : ''}`}
         aria-pressed={current?.id === track.id} onClick={() => { dispatch({ type: 'selectTrack', id: track.id }); void jamendoPlayer.play(track) }}>

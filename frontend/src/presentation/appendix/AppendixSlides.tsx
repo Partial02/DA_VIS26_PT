@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import styles from './Appendix.module.css'
 
 /**
- * Appendix: Part 1 시각화의 근거. Part 3 다음, 목차에서만 들어옵니다.
+ * Appendix: Part 1 시각화의 근거. Part 2 다음, 목차에서만 들어옵니다.
  * 슬라이드는 혼자서도 열리는 HTML(public/appendix/part1-visuals.html)이며, 여기서는 그 파일을 화면 가득 띄웁니다.
  * `#/appendix`가 표지, `#/appendix/<n>`이 n번째 장입니다. 그 HTML 안에서 넘긴 장은 주소에도 반영됩니다.
  */

@@ -3,7 +3,7 @@ import { useExperience } from '../state/ExperienceContext'
 import { Icon } from './Icon'
 import { SoundToggle } from './SoundToggle'
 import { storyPages } from '../presentation/StoryPages'
-import { methodSlides } from '../presentation/method/MethodSlides'
+import { LogicSwitch } from '../logic/LogicUI'
 import type { Part } from '../App'
 import styles from './Interface.module.css'
 
@@ -35,7 +35,7 @@ export function Header({ part, chapter }: { part: Part; chapter: number }) {
       </nav>}
     </div>
     <div className={styles.headerActions}>
-      <SoundToggle /><div ref={menu} className={styles.navigationMenu}>
+      {part === 'explore' && <LogicSwitch />}<SoundToggle /><div ref={menu} className={styles.navigationMenu}>
       <button ref={trigger} className={styles.menuButton} aria-label="목차 및 사용법" aria-expanded={open} aria-controls="partNavigation" onClick={() => setOpen(!open)}><Icon name={open ? 'close' : 'menu'} /></button>
       <nav id="partNavigation" hidden={!open} className={styles.mainNav} aria-label="발표 목차 및 파트 이동">
         <a href="#/story" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={story && chapter === 0 ? 'page' : undefined}>Part 1 · 발표</a>
@@ -44,16 +44,13 @@ export function Header({ part, chapter }: { part: Part; chapter: number }) {
           {storyPages.map((item, index) => <li key={item.title}><a href={`#/story/${index + 1}`} onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={story && chapter === index + 1 ? 'page' : undefined}><span>{String(index + 1).padStart(2, '0')}</span>{item.title}</a></li>)}
         </ol>
         <a href="#/explore" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={part === 'explore' ? 'page' : undefined}>Part 2 · 음악 탐색</a>
-        <a href="#/method" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={part === 'method' && chapter === 0 ? 'page' : undefined}>Part 3 · 데이터와 방법</a>
-        <ol className={styles.chapterNav}>
-          {methodSlides.slice(1).map((item, index) => <li key={item.title}><a href={`#/method/${index + 1}`} onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={part === 'method' && chapter === index + 1 ? 'page' : undefined}><span>{String(index + 1).padStart(2, '0')}</span>{item.title}</a></li>)}
-        </ol>
         <a href="#/appendix" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={part === 'appendix' ? 'page' : undefined}>Appendix</a>
         <details className={styles.menuDetails}><summary>사용법</summary>
           <p>인트로는 아래로 스크롤하거나 방향키를 누르면 넘어갑니다. 발표는 아래로 스크롤하면 이어지고, 위로 스크롤하면 이전 내용으로 돌아갑니다. 햄버거 메뉴의 목차에서 파트와 페이지를 선택할 수 있습니다.</p>
           <p>전체 지도·장르·항성계에서 드래그 또는 방향키로 회전하고 우클릭 드래그·두 손가락으로 이동합니다. 휠 또는 +/−로 접근·후퇴하고 지도에 포커스를 둔 상태에서 0으로 원래 보기를 복원합니다.</p>
           <p>장르 안의 연한 별 영역을 호버하면 세부장르가 진한 색으로 강조되고, 클릭하면 같은 공간에서 줌인합니다. 오른쪽 플레이리스트·추천 패널은 세부장르 진입 시 표시됩니다. 세부장르에 도착하면 세 곡이 천천히 공전하며, 다른 곡을 선택하면 궤도에도 반영됩니다.</p>
           <p>미니맵의 장르를 눌러 이동할 수 있습니다. 오른쪽 위 방문 기록에서 장르별 누적 횟수를 확인합니다. 다시 찾을수록 별에 장르색이 남고 밝아집니다.</p>
+          <p>패널 모서리의 <b>ⓘ 태그</b>에 마우스를 올리면 그 부분의 데이터·알고리즘이 지금 선택에 맞춰 요약되고, 누르면 자세한 설명 창이 열립니다. 오른쪽 위 <b>로직 보기</b> 버튼으로 태그를 모두 끄거나 켭니다.</p>
           <p>소리 아이콘으로 직접 합성한 앰비언트를 켜거나 끕니다.</p>
         </details>
         <details className={styles.menuDetails}><summary>지도·추천 설명</summary>

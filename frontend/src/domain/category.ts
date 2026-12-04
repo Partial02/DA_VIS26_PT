@@ -110,9 +110,9 @@ export function signatureSessions(profile: readonly number[], count = 3): { sess
     .sort((a, b) => b.weight - a.weight || a.session - b.session).slice(0, count)
 }
 
-/** Soft F1 between the picked cells and a subgenre profile. */
-export function profileFit(index: CategoryIndex, profile: readonly number[], genreId: string, selection: readonly number[]): number {
-  if (!selection.length) return 0
+/** Soft F1 between the picked cells and a subgenre profile, with its precision and recall. */
+export function profileFitParts(index: CategoryIndex, profile: readonly number[], genreId: string, selection: readonly number[]): { precision: number; recall: number; core: number } {
+  if (!selection.length) return { precision: 0, recall: 0, core: 0 }
   const precision = selection.reduce((sum, id) => {
     const cell = index.cells[id]
     return sum + profile[cell.session] * (cell.genreId === genreId ? 1 : CROSS_GENRE)
@@ -120,7 +120,12 @@ export function profileFit(index: CategoryIndex, profile: readonly number[], gen
   const weights = sessionWeights(index, selection, genreId)
   const total = profile.reduce((sum, rate) => sum + rate, 0)
   const recall = total ? profile.reduce((sum, rate, s) => sum + rate * weights[s], 0) / total : 0
-  return f1(precision, recall)
+  return { precision, recall, core: f1(precision, recall) }
+}
+
+/** Soft F1 between the picked cells and a subgenre profile. */
+export function profileFit(index: CategoryIndex, profile: readonly number[], genreId: string, selection: readonly number[]): number {
+  return profileFitParts(index, profile, genreId, selection).core
 }
 
 /** Share of picked cells that sit in the genre's own row. */

@@ -16,6 +16,7 @@ const paths = {
   play: 'M8 5.5v13l10-6.5Z',
   pause: 'M9 5v14M15 5v14',
   key: 'M14.5 9.5a4 4 0 1 0-3.2 3.9L13 15h2v2h2v2h3v-3l-5.6-5.6c.07-.3.1-.6.1-.9ZM8.5 8.5h.01',
+  info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 11v6M12 7.5h.01',
   external: 'M14 4h6v6M20 4l-9 9M18 14v5H5V6h5',
 }
 export function Icon({ name, size = 18 }: { name: keyof typeof paths; size?: number }) {

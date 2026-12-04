@@ -4,6 +4,7 @@ import { cellKey, crossCells } from '../domain/category'
 import { rankRecommendations } from '../domain/recommendations'
 import type { RecommendationTarget } from '../domain/recommendations'
 import { useExperience } from '../state/ExperienceContext'
+import { LogicTag } from '../logic/LogicUI'
 import { Icon } from './Icon'
 import { SessionGlyph } from './SessionGlyph'
 import { SignatureOrbs, usePickedSessions, useSignature } from './SignatureOrbs'
@@ -182,6 +183,7 @@ export function BubblePicker() {
   return <div className={styles.chipPicker}>
     <fieldset>
       <legend><b>1</b> 어떤 장르?</legend>
+      <LogicTag topic="data" label={`장르 ${genres.length}개 · ${catalog.tracks.length.toLocaleString()}곡`} />
       <div className={styles.chipRow}>{genres.map(genre =>
         <button key={genre.id} className={styles.chip} aria-pressed={isOpen(genre.id)} title={genre.name}
           style={{ '--genre-color': genre.color } as CSSProperties} onClick={() => dispatch({ type: 'pickGenre', genreId: genre.id, rowIds: rowIds(genre.id) })}>
@@ -191,6 +193,7 @@ export function BubblePicker() {
     {open.length > 0 && <fieldset>
       <legend><b>2</b> 어떤 악기?
         <span className={styles.orbLegend} aria-hidden="true"><i style={{ width: 6 }} /><i style={{ width: 12 }} />크기 = 자주 씀<i style={{ opacity: .35 }} /><i />진하기 = 이 장르만의 색</span></legend>
+      <LogicTag topic="sessions" label={`악기 ${new Set(categories.flatMap(c => c.instruments)).size}개 → 세션 ${sessions.length}개`} />
       <div className={styles.orbRows} onPointerLeave={() => setHover(null)}>{open.map(genreId => {
         const genre = catalog.genreById.get(genreId)!
         const cells = rowIds(genreId).toSorted((a, b) => categories[b].rate - categories[a].rate)
@@ -232,7 +235,7 @@ export function BubblePicker() {
 
 /** Pick a genre → pick its instrument orbs → see the subgenre ranking; the full table folds below. */
 export function StageConsole({ onChoose, perPage = 6 }: { onChoose?: () => void; perPage?: number }) {
-  const { state, dispatch } = useExperience()
+  const { catalog, state, dispatch } = useExperience()
   const empty = !state.selection.length && !state.pickedGenres.length
   return <div className={styles.stageConsole}>
     <section aria-labelledby="pickHeading">
@@ -242,6 +245,7 @@ export function StageConsole({ onChoose, perPage = 6 }: { onChoose?: () => void;
     </section>
     <section aria-labelledby="rankHeading">
       <h3 id="rankHeading">세부장르 추천</h3>
+      <LogicTag topic="scoring" label={`세부장르 ${catalog.subgenres.length}개 채점`} />
       <SubgenreRanking perPage={perPage} onChoose={onChoose} />
     </section>
     <details className={styles.tableDetails}>

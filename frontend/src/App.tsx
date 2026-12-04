@@ -8,25 +8,27 @@ import { AmbientBackground } from './components/AmbientBackground'
 import { Header } from './components/Header'
 import { Explore } from './components/Explore'
 import { IntroPage, StoryPages } from './presentation/StoryPages'
-import { MethodSlides, methodSlides } from './presentation/method/MethodSlides'
+import { LogicProvider } from './logic/LogicContext'
+import { LogicDialog } from './logic/LogicUI'
 import { AppendixSlides, appendixSlides } from './presentation/appendix/AppendixSlides'
 import { useReducedMotion } from './state/useReducedMotion'
 import { journeyMotion } from './state/motion'
 
-export type Part = 'story' | 'explore' | 'method' | 'appendix'
+export type Part = 'story' | 'explore' | 'appendix'
 
-/** Part 1 발표 `#/story[/1–6]`, Part 2 탐색 `#/explore`, Part 3 방법 `#/method[/n]`. */
+/**
+ * Part 1 발표 `#/story[/1–6]`, Part 2 탐색 `#/explore`, Appendix `#/appendix[/n]`.
+ * 데이터·알고리즘 설명(옛 Part 3)은 Part 2 패널의 "로직 보기" 태그에서 엽니다. 옛 `#/method` 주소는 Part 2로 갑니다.
+ */
 function parseHash(): { part: Part; chapter: number } {
-  if (location.hash === '#/explore') return { part: 'explore', chapter: 0 }
+  if (location.hash === '#/explore' || /^#\/method(\/\d+)?$/.test(location.hash)) return { part: 'explore', chapter: 0 }
   const appendix = location.hash.match(/^#\/appendix(?:\/(\d+))?$/)
   if (appendix) return { part: 'appendix', chapter: Math.min(Number(appendix[1] ?? 0), appendixSlides.length - 1) }
-  const method = location.hash.match(/^#\/method(?:\/(\d+))?$/)
-  if (method) return { part: 'method', chapter: Math.min(Number(method[1] ?? 0), methodSlides.length - 1) }
   const match = location.hash.match(/^#\/story\/([1-6])$/)
   return { part: 'story', chapter: match ? Number(match[1]) : 0 }
 }
 
-const partOrder: Record<Part, number> = { story: 0, explore: 1, method: 2, appendix: 3 }
+const partOrder: Record<Part, number> = { story: 0, explore: 1, appendix: 2 }
 
 function Experience({ route }: { route: ReturnType<typeof parseHash> }) {
   const reduced = useReducedMotion()
@@ -64,9 +66,9 @@ function Experience({ route }: { route: ReturnType<typeof parseHash> }) {
     <Header part={displayed.part} chapter={displayed.chapter} />
     <div ref={stage} className="routeStage" inert={changing} aria-busy={changing}>
       {displayed.part === 'story' ? displayed.chapter === 0 ? <IntroPage /> : <StoryPages page={displayed.chapter} />
-        : displayed.part === 'method' ? <MethodSlides slide={displayed.chapter} />
         : displayed.part === 'appendix' ? <AppendixSlides slide={displayed.chapter} /> : <Explore />}
     </div>
+    {displayed.part === 'explore' && <LogicDialog />}
   </div>
 }
 
@@ -91,6 +93,6 @@ export default function App() {
   if (error) return <main className="loadScreen"><h1>별의 지도를 불러오지 못했어요.</h1><p>데이터 파일과 개발 서버 연결을 확인한 뒤 다시 시도해 주세요.</p><button className="outlinedButton" onClick={() => location.reload()}>다시 불러오기 ↗</button></main>
   if (!catalog) return <main className="loadScreen"><i /><span>GATHERING THE STARS</span></main>
   return <ExperienceProvider catalog={catalog}>
-    <Experience route={route} />
+    <LogicProvider><Experience route={route} /></LogicProvider>
   </ExperienceProvider>
 }
