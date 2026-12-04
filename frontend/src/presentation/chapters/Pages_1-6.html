@@ -3400,6 +3400,40 @@
     const bob = motion.matches ? 0 : sector.amplitude * Math.sin(t / sector.period * tau + sector.phase);
     return bob * (1 - press[index]) - press[index] * pressTravel;
   }
+  // Bars and rose slices morph into each other: the old shape stretches to the new extent while fading out.
+  const roseMix = sectors.map(() => 0);
+  let roseClock = 0;
+  function roseTarget(index) {
+    return (revenueView === 'rose' || index === previewYear()) && (story.staticMode || story.morph < .04) ? 1 : 0;
+  }
+  function stepRose() {
+    const now = performance.now();
+    const dt = roseClock ? Math.min(.05, (now - roseClock) / 1000) : .016;
+    roseClock = now;
+    let moving = false;
+    roseMix.forEach((value, index) => {
+      const target = roseTarget(index);
+      let next = motion.matches ? target : value + (target - value) * (1 - Math.exp(-dt * 4));
+      if (Math.abs(target - next) < .004) next = target;
+      roseMix[index] = next;
+      if (next !== target) moving = true;
+    });
+    return moving;
+  }
+  function radialScale(projectBar, k) {
+    if (Math.abs(k - 1) < 1e-4) return projectBar;
+    return point => {
+      const r = Math.hypot(point.x, point.y);
+      if (!r) return projectBar(point);
+      const f = (innerRadius + (r - innerRadius) * k) / r;
+      return projectBar({ x: point.x * f, y: point.y * f, z: point.z });
+    };
+  }
+  function roseFrame(index, projectBar) {
+    const m = roseMix[index], e = m * m * (3 - 2 * m);
+    const ratio = (roses[index].envelope.outer - innerRadius) / (sectors[index].outer - innerRadius);
+    return { e, barProject: radialScale(projectBar, 1 + (ratio - 1) * e), roseProject: radialScale(projectBar, 1 / ratio + (1 - 1 / ratio) * e) };
+  }
   function pressBar(index) { pressedBar = index; queueDraw(); }
   function releaseBar() { if (pressedBar < 0) return; pressedBar = -1; queueDraw(); }
   window.addEventListener('pointerup', releaseBar);
@@ -3548,9 +3582,9 @@
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  function drawSector(sector, index, project, time) {
+  function drawSector(sector, index, project, time, fade = 1) {
     const is2025 = sector.year === '2025';
-    const opacity = !story.staticMode && is2025 ? 1 - story.ease(.103, revenueBarFadeEnd, story.morph) : 1;
+    const opacity = fade * (!story.staticMode && is2025 ? 1 - story.ease(.103, revenueBarFadeEnd, story.morph) : 1);
     if (opacity <= 0) {
       sectorsOnScreen[index] = [];
       return;
@@ -3677,19 +3711,21 @@
     ctx.clearRect(0, 0, w, h);
     drawBackground(project, t);
     const pressMoving = stepPress();
+    const roseMoving = stepRose();
     const drawOrder = sectors.map((sector, index) => {
       const lift = liftOf(sector, index, t);
       return { index, depth: project(sector.depthPoint, lift).z, projectBar: point => project(point, lift) };
     }).sort((a, b) => a.depth - b.depth);
 
     for (const {index,projectBar} of drawOrder) {
-      const rose=(revenueView==='rose'||index===previewYear())&&(story.staticMode||story.morph<.04);
-      if(rose) {
-        const parts=roses[index];
-        drawSector(parts.streaming,index,projectBar,t);drawSector(parts.other,index,projectBar,t);
-        sectorsOnScreen[index]=[pathFrom(parts.envelope.top.map(point=>projectBar(point))),
-          ...parts.envelope.faces.map(face=>pathFrom(face.points.map(point=>projectBar(point))))];
-      } else drawSector(sectors[index],index,projectBar,t);
+      const {e,barProject,roseProject}=roseFrame(index,projectBar);
+      if(e<=.001) { drawSector(sectors[index],index,projectBar,t); continue; }
+      const parts=roses[index];
+      let barHit=null;
+      if(e<.999) { drawSector(sectors[index],index,barProject,t,1-e); barHit=sectorsOnScreen[index]; }
+      drawSector(parts.streaming,index,roseProject,t,e);drawSector(parts.other,index,roseProject,t,e);
+      sectorsOnScreen[index]=e<.5&&barHit ? barHit : [pathFrom(parts.envelope.top.map(point=>roseProject(point))),
+        ...parts.envelope.faces.map(face=>pathFrom(face.points.map(point=>roseProject(point))))];
     }
     screenOrder = drawOrder.slice().reverse();
     const previousHover = hoveredBar;
@@ -3698,12 +3734,13 @@
     updateSnapshot(previewYear());
     const headingEdge = hero.clientWidth > 700 ? headline.getBoundingClientRect().right - plot.getBoundingClientRect().left : null;
     for (const {index,projectBar} of drawOrder) {
-      const rose=(revenueView==='rose'||index===previewYear())&&(story.staticMode||story.morph<.04);
-      positionLabel(rose ? roses[index].envelope : sectors[index],index,project,projectBar,headingEdge);
-      if(rose) {
+      const {e,barProject,roseProject}=roseFrame(index,projectBar);
+      const rose=e>=.5;
+      positionLabel(rose ? roses[index].envelope : sectors[index],index,project,rose ? roseProject : barProject,headingEdge);
+      if(e>.02) {
         const part=roses[index].streaming;
-        const point=projectBar(polar((part.inner+part.outer)/2,part.angle,thickness+2));
-        ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
+        const point=roseProject(polar((part.inner+part.outer)/2,part.angle,thickness+2));
+        ctx.save();ctx.globalAlpha=e;ctx.textAlign='center';ctx.textBaseline='middle';
         ctx.font='600 '+(w<540?10:12)+'px monospace';
         ctx.lineWidth=4;ctx.strokeStyle='rgba(3,12,17,.85)';ctx.fillStyle='#C6DCFF';
         const amount=part.streaming.toFixed(1);
@@ -3711,7 +3748,7 @@
       }
     }
     surface.drawImage(buffer, 0, 0);
-    if (playing || pressMoving || previousHover !== hoveredBar) queueDraw();
+    if (playing || pressMoving || roseMoving || previousHover !== hoveredBar) queueDraw();
   }
 
   function queueDraw() {
@@ -3775,7 +3812,8 @@
     const y = event.clientY - bounds.top;
     if (x < 0 || x > w || y < 0 || y > h) return;
     const hit = hitTest(x, y);
-    if (hit >= 0) select(hit);
+    // Clicking a bar works like the 전체 로즈 차트 button: it shows the whole rose chart, and a second click hides it.
+    if (hit >= 0) { select(hit); setRoseView(revenueView !== 'rose'); }
   });
 
   motionToggle.addEventListener('click', () => {
