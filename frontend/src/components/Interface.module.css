@@ -9,12 +9,12 @@
 .breadcrumbs > span[aria-hidden] { color: #665d77; }
 .breadcrumbs button { padding: 5px 0; }
 .breadcrumbs button:hover, .breadcrumbs [aria-current] { color: #eee2fa; }
-.mainNav { position: absolute; top: 38px; right: 0; width: min(300px, calc(100vw - 44px)); max-height: calc(100svh - 70px); overflow-y: auto; padding: 15px 18px; border: 1px solid var(--line); border-radius: 0; background: #0b0816f5; backdrop-filter: blur(20px); display: flex; flex-direction: column; gap: 0; box-shadow: 0 16px 50px #0008; }
+.mainNav { position: absolute; top: 38px; right: 0; width: min(300px, calc(100vw - 44px)); max-height: calc(100svh - 70px); overflow-y: auto; padding: 15px 18px; border-radius: 20px; background: #0a0911de; display: flex; flex-direction: column; gap: 0; box-shadow: 0 16px 50px #0008; }
 .mainNav[hidden] { display: none; }
 .mainNav a { display: flex; gap: 9px; align-items: center; font-size: 12px; letter-spacing: .3px; color: #b4a7c5; padding: 12px 0; transition: color .2s; }
 .mainNav a[aria-current], .mainNav a:hover { color: #d6cce6; }
 .chapterNav { list-style: none; padding: 0 0 12px; margin: 0; border-bottom: 1px solid var(--line); }
-.chapterNav a { padding: 9px 8px; border-radius: 0; }
+.chapterNav a { padding: 9px 8px; border-radius: 9px; }
 .chapterNav a span { color: #887a9c; font-size: 10px; font-variant-numeric: tabular-nums; }
 .chapterNav a[aria-current], .chapterNav a:hover { background: #a999dc14; }
 .explorer { width: 100%; height: 100%; min-height: 0; position: relative; overflow: hidden; }
@@ -205,9 +205,8 @@
 
 .headerActions { display: flex; align-items: center; gap: 16px; pointer-events: auto; flex-shrink: 0; }
 .navigationMenu { position: relative; }
-.menuButton { width: 30px; height: 30px; display: grid; place-items: center; color: #ae9fc2; border-radius: 0; }
-.menuButton:hover { background: #a999dc18; }
-.soundToggle { width: 32px; height: 32px; display: flex; justify-content: center; align-items: center; gap: 8px; color: #b9acc9; padding: 0; border: 1px solid var(--line); border-radius: 0; font-size: 12px; white-space: nowrap; }
+.menuButton, .soundToggle { width: 32px; height: 32px; display: grid; place-items: center; color: #c1b5ce; border-radius: 50%; background: #0b0a12b8; }
+.menuButton:hover, .menuButton[aria-expanded='true'], .soundToggle:hover { background: #20172dcc; }
 .soundToggle[aria-pressed='true'] { color: #d8c6ec; }
 .soundBars { display: flex; align-items: center; gap: 2px; height: 12px; }
 .soundBars i { width: 1px; height: 4px; background: currentColor; }

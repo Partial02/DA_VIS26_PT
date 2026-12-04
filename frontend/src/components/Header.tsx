@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useExperience } from '../state/ExperienceContext'
 import { Icon } from './Icon'
+import { LiquidGlass } from './LiquidGlass'
 import { SoundToggle } from './SoundToggle'
 import { storyPages } from '../presentation/StoryPages'
 import { methodSlides } from '../presentation/method/MethodSlides'
@@ -36,8 +37,8 @@ export function Header({ part, chapter }: { part: Part; chapter: number }) {
     </div>
     <div className={styles.headerActions}>
       <SoundToggle /><div ref={menu} className={styles.navigationMenu}>
-      <button ref={trigger} className={styles.menuButton} aria-label="목차 및 사용법" aria-expanded={open} aria-controls="partNavigation" onClick={() => setOpen(!open)}><Icon name={open ? 'close' : 'menu'} /></button>
-      <nav id="partNavigation" hidden={!open} className={styles.mainNav} aria-label="발표 목차 및 파트 이동">
+      <LiquidGlass as="button" elementRef={trigger} strength={.35} className={styles.menuButton} aria-label="목차 및 사용법" aria-expanded={open} aria-controls="partNavigation" onClick={() => setOpen(!open)}><Icon name={open ? 'close' : 'menu'} /></LiquidGlass>
+      <LiquidGlass as="nav" strength={.35} id="partNavigation" hidden={!open} className={styles.mainNav} aria-label="발표 목차 및 파트 이동">
         <a href="#/story" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={story && chapter === 0 ? 'page' : undefined}>Part 1 · 발표</a>
         <ol className={styles.chapterNav}>
           <li><a href="#/story" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={story && chapter === 0 ? 'page' : undefined}><span>00</span>인트로</a></li>
@@ -71,7 +72,7 @@ export function Header({ part, chapter }: { part: Part; chapter: number }) {
           <p>추천은 장르×악기 비중과 악기 태그 비율을 합산한 데모입니다. 조합 편집에서 비중을 조절할 수 있습니다.</p>
           <p>입자·막대는 실제 음원을 분석하지 않는 시각화 데모입니다. 배경 앰비언트는 별도로 합성한 소리입니다.</p>
         </details>
-      </nav>
+      </LiquidGlass>
     </div></div>
   </header>
 }
