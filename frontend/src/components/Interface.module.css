@@ -89,9 +89,9 @@
 .trackList { display: grid; margin-top: 12px; }
 .trackCard { display: grid; grid-template-columns: 18px minmax(0, 1fr) 34px; gap: 4px 10px; align-items: center; text-align: left; padding: 8px 10px; border-radius: 12px; transition: opacity .2s, background .2s; opacity: .66; }
 .trackCard:hover { background: #ffffff0a; }
-.activeTrack { background: color-mix(in srgb, var(--genre-color) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--genre-color) 30%, transparent); }
+.activeTrack { --selected-track-color: #dcc3f3; background: color-mix(in srgb, var(--selected-track-color) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--selected-track-color) 34%, transparent); }
 .trackScore { grid-column: 2 / -1; height: 2px; background: #ffffff0a; border-radius: 2px; overflow: hidden; }
-.trackScore i { display: block; height: 100%; background: color-mix(in srgb, var(--genre-color) 70%, transparent); }
+.trackScore i { display: block; height: 100%; background: color-mix(in srgb, var(--selected-track-color, var(--genre-color)) 70%, transparent); }
 .trackCard:hover, .activeTrack { opacity: 1; }
 .trackIndex { font-size: 7px; color: #8d7aa8; }
 .trackText { min-width: 0; }
