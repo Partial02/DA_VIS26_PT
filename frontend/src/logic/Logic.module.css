@@ -2,13 +2,12 @@
    Colors, glass and square boxes follow docs/design-system.md. */
 
 /* ---------------------------------------------------------------- tag + peek */
-/* Zero specificity, so a panel that is already absolutely placed keeps its own position. */
-:global(:where(:has(> [data-logic-tag]))) { position: relative; }
-:global(:has(> [data-logic-tag])) { outline: 1px dashed #a999dc3a; outline-offset: 5px; transition: outline-color .2s; }
-:global(:has(> [data-logic-tag]:is(:hover, :focus-visible))) { outline-color: #c9b9f0cc; }
-.tag.tag { position: absolute; width: auto; border-radius: 0; z-index: 3; top: -3px; right: 0; display: inline-flex; align-items: center; gap: 5px; height: 19px; padding: 0 7px;
+/* The tag sits in the flow of a heading (legend, summary, map title), pushed to its right end,
+   so it never covers the panel's controls. The region it explains gets a faint dashed outline. */
+:global(:is(fieldset:has(> legend > [data-logic-tag]), details:has(> summary > [data-logic-tag]))) { outline: 1px dashed #a999dc3a; outline-offset: 5px; transition: outline-color .2s; }
+:global(:is(fieldset:has(> legend > [data-logic-tag]:is(:hover, :focus-visible)), details:has(> summary > [data-logic-tag]:is(:hover, :focus-visible)))) { outline-color: #c9b9f0cc; }
+.tag.tag { position: static; flex: none; margin-left: auto; align-self: center; width: auto; display: inline-flex; align-items: center; gap: 5px; height: 19px; padding: 0 7px;
   font-size: 11px; line-height: 1; letter-spacing: .01em; white-space: nowrap; color: #d9cdf2; background: #100d1ef2; border: 1px solid #a999dc66; border-radius: 0; cursor: help; }
-.tag.tag[data-inline] { position: static; flex: none; margin-left: auto; }
 .tag.tag:hover, .tag.tag:focus-visible { color: #0b0a14; background: #cbbcf0; border-color: #cbbcf0; outline: none; }
 .peek { position: fixed; z-index: 60; width: min(340px, calc(100vw - 16px)); padding: 12px 14px; pointer-events: none; color: #cfc8de; font-size: 13px; line-height: 1.6;
   background: linear-gradient(135deg, #ffffff0c, #ffffff03), #0b0a14f2; border: 1px solid #a999dc55; box-shadow: 0 16px 40px #000a; backdrop-filter: blur(18px); word-break: keep-all; animation: peek .16s var(--ease) both; }
@@ -43,12 +42,14 @@
 .dots { display: flex; gap: 6px; }
 .dots i { width: 9px; height: 9px; border-radius: 50%; background: #ffffff22; }
 .body { flex: 1; min-height: 0; overflow-y: auto; padding: 26px 3vw 34px; position: relative; overscroll-behavior: contain; }
-.section { margin: 0 0 12px; font-size: 13px; color: var(--violet); letter-spacing: .04em; }
 
-/* layout: copy on the left, live figure on the right */
-.layout { display: grid; grid-template-columns: minmax(260px, 30fr) 70fr; gap: 3.2vw; align-items: start; }
+/* rows: one former slide per row, copy on the left, live figure on the right */
+.row { display: grid; grid-template-columns: minmax(260px, 30fr) 70fr; gap: 3.2vw; align-items: start; }
+.row + .row { margin-top: 40px; padding-top: 36px; border-top: 1px solid #ffffff17; }
+.rowNo { margin: 0 0 12px; font-size: 13px; color: var(--violet); letter-spacing: .04em; }
+.titleCode { font-family: ui-monospace, Consolas, monospace; font-size: .8em; letter-spacing: -.02em; color: #ece6f3; }
 .copy { position: sticky; top: 0; min-width: 0; }
-.copy h2 { margin: 0; font-size: clamp(28px, 3vw, 54px); font-weight: 300; line-height: 1.2; letter-spacing: -.04em; color: #ece6f3; word-break: keep-all; }
+.copy h2 { margin: 0; font-size: clamp(26px, 2.5vw, 44px); font-weight: 300; line-height: 1.2; letter-spacing: -.04em; color: #ece6f3; word-break: keep-all; }
 .copy em { font-style: normal; color: #bba8d5; }
 .lede { margin-top: 24px; font-size: clamp(14px, 1vw, 18px); line-height: 1.75; color: #b9b3c9; word-break: keep-all; }
 .lede p { margin: 0 0 14px; }
@@ -224,7 +225,7 @@
 .swatches code { font-family: ui-monospace, Consolas, monospace; font-size: .82em; color: var(--muted); }
 
 @media (max-width: 1100px) {
-  .layout { grid-template-columns: 1fr; }
+  .row { grid-template-columns: 1fr; }
   .copy { position: static; }
   .twoUp, .colorLayout, .breakdownBox, .tableDemo { grid-template-columns: 1fr; }
   .sessionGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -6,16 +6,13 @@ import type { ReactNode } from 'react'
  * Small tags sit on the Part 2 panels; hovering one floats a live summary, clicking it opens the
  * full window. The header switch hides every tag at once for listeners who do not need them.
  */
-export type LogicTopic = 'data' | 'sessions' | 'scoring' | 'playlist' | 'colors'
-
-/** Where a window was opened from, so a topic covering two things can lead with the right one. */
-export type LogicFocus = 'audio' | undefined
+export type LogicTopic = 'data' | 'sessions' | 'formula' | 'colors'
 
 interface LogicValue {
   enabled: boolean
   setEnabled: (enabled: boolean) => void
-  open: { topic: LogicTopic; focus?: LogicFocus } | null
-  show: (topic: LogicTopic, focus?: LogicFocus) => void
+  open: { topic: LogicTopic } | null
+  show: (topic: LogicTopic) => void
   close: () => void
 }
 
@@ -34,7 +31,7 @@ export function LogicProvider({ children }: { children: ReactNode }) {
     if (!next) setOpen(null)
     try { localStorage.setItem(STORAGE_KEY, next ? 'on' : 'off') } catch { /* private mode */ }
   }, [])
-  const show = useCallback((topic: LogicTopic, focus?: LogicFocus) => setOpen({ topic, focus }), [])
+  const show = useCallback((topic: LogicTopic) => setOpen({ topic }), [])
   const close = useCallback(() => setOpen(null), [])
   const value = useMemo(() => ({ enabled, setEnabled, open, show, close }), [enabled, setEnabled, open, show, close])
   return <Context.Provider value={value}>{children}</Context.Provider>

@@ -3,7 +3,6 @@ import type { CSSProperties } from 'react'
 import type { RecommendationTarget } from '../domain/recommendations'
 import { rankRecommendations, topGenreDestinations } from '../domain/recommendations'
 import { useExperience } from '../state/ExperienceContext'
-import { LogicTag } from '../logic/LogicUI'
 import { Icon } from './Icon'
 import { LiquidGlass } from './LiquidGlass'
 import { SignatureOrbs, usePickedSessions, useSignature } from './SignatureOrbs'
@@ -22,7 +21,6 @@ export function RecommendationJar({ onPick }: { onPick: () => void }) {
     .filter(result => result.subgenreId !== current)), [catalog, current, state.selection, state.genreVisits])
   return <aside className={styles.recommendation} aria-label="고른 범주로 찾은 세부장르 추천">
     <div className={styles.recommendationHeader}><span>다음 추천{state.selection.length > 0 && <small> · {state.selection.length}칸</small>}</span>
-      <LogicTag topic="scoring" label="추천 점수" inline />
       <button data-pick-entry onClick={onPick} aria-label="장르 × 악기 고르기 열기" title="장르 × 악기 고르기"><Icon name="mix" size={16} /></button></div>
     <ol className={styles.genreRecommendations}>{results.map(result => <li key={result.genreId}><NextCard result={result} onChoose={() => choose(result)} /></li>)}</ol>
     {!results.length && <p className={styles.emptyMix}>장르와 악기를 고르면 어울리는 세부장르가 떠요.</p>}

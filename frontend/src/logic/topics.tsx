@@ -12,7 +12,7 @@ import {
 import type { CategoryIndex } from '../domain/category'
 import { useExperience } from '../state/ExperienceContext'
 import type { ExperienceState } from '../state/reducer'
-import type { LogicFocus, LogicTopic } from './LogicContext'
+import type { LogicTopic } from './LogicContext'
 import styles from './Logic.module.css'
 
 // Explanations that used to be the Part 3 slides, now opened from Part 2. Every window reads the
@@ -25,14 +25,16 @@ const percent = (value: number, digits = 0) => `${(value * 100).toFixed(digits)}
 const fixed = (value: number, digits = 2) => value.toFixed(digits)
 const cellFill = (color: string, rate: number) => `color-mix(in srgb, ${color} ${6 + 58 * Math.min(1, rate / .7)}%, #0b0a14)`
 
-function Layout({ title, lede, children }: { title: ReactNode; lede: ReactNode; children: ReactNode }) {
-  return <div className={styles.layout}>
-    <section className={styles.copy}>
+/** One former slide: its copy on the left, its live figure on the right. Windows stack these as rows. */
+function Row({ no, title, lede, children }: { no: string; title: ReactNode; lede: ReactNode; children: ReactNode }) {
+  return <section className={styles.row}>
+    <div className={styles.copy}>
+      <p className={styles.rowNo}>{no}</p>
       <h2>{title}</h2>
       <div className={styles.lede}>{lede}</div>
-    </section>
-    <section className={styles.figure}>{children}</section>
-  </div>
+    </div>
+    <div className={styles.figure}>{children}</div>
+  </section>
 }
 
 /** The block that ties the window to the current screen. */
@@ -112,7 +114,7 @@ function GenreBars({ highlight }: { highlight: string | null }) {
   </figure>
 }
 
-function DataBody({ focus }: { focus?: LogicFocus }) {
+function DataBody() {
   const { catalog, index, state } = useModel()
   const player = useSyncExternalStore(jamendoPlayer.subscribe, jamendoPlayer.getSnapshot)
   const track = state.selectedTrackId ? catalog.trackById.get(state.selectedTrackId) ?? null : null
@@ -126,50 +128,53 @@ function DataBody({ focus }: { focus?: LogicFocus }) {
     [String(new Set(catalog.tracks.flatMap(t => t.instruments)).size), '악기 태그'],
   ]
   const mask = track ? index.trackMask.get(track.id) ?? 0 : 0
-  const live = track ? <Live note={player.trackId === track.id ? player.message : undefined}>
-    <p className={styles.liveLead}>선택한 곡의 CSV 한 줄 · <code>TRACK_ID {track.id}</code></p>
-    <dl className={styles.record}>
-      <div><dt>곡</dt><dd>{track.title} — {track.artist} · {formatDuration(track.duration)}</dd></div>
-      <div><dt>대장르</dt><dd><GenreChip genre={catalog.genreById.get(track.genreId)!} /></dd></div>
-      <div><dt>세부장르</dt><dd>{track.subgenreIds.map(id => catalog.subgenreById.get(id)?.name).filter(Boolean).join(', ') || '—'}</dd></div>
-      <div><dt>악기 태그</dt><dd>{track.instruments.join(', ') || '—'}</dd></div>
-      <div><dt>세션</dt><dd className={styles.glyphs}>{sessionsOf(mask).map(s => <span key={s}><SessionGlyph session={index.model.sessions[s].key} size={12} />{index.model.sessions[s].name}</span>)}</dd></div>
-    </dl>
-  </Live> : genre ? <Live>
-    <p className={styles.liveLead}><GenreChip genre={genre} /> {genre.trackIds.length.toLocaleString()}곡 · 전체의 {percent(genre.trackIds.length / catalog.tracks.length, 1)} · 세부장르 {genre.subgenreIds.length}개{subgenre && <> · 지금 <b>{subgenre.name}</b> {subgenre.trackIds.length}곡</>}</p>
-    <p className={styles.caption}>플레이리스트에서 곡을 고르면 그 곡의 태그 한 줄과, 그 곡을 불러오는 실제 주소를 보여줍니다.</p>
-  </Live> : null
-  const audio = <figure className={styles.panel}>
-    <figcaption><code>TRACK_ID</code> 하나로 음악 불러오기{track && <small> · {track.title}</small>}</figcaption>
-    <AudioFlow trackId={track?.id ?? null} />
-  </figure>
-  return <Layout title={<>MTG-Jamendo,<br />태그가 달린 {catalog.tracks.length.toLocaleString()}곡</>} lede={<>
-    <p>Jamendo의 CC 라이선스 음원에 장르·세부장르·악기 태그를 붙인 <strong>MTG-Jamendo</strong> 데이터셋을 정리한 CSV 한 장이 출발점입니다.</p>
-    <ul>
-      <li>곡마다 <b>대장르 1개</b>, <b>세부장르 여러 개</b>, <b>악기 여러 개</b></li>
-      <li>BPM·음량 같은 <b>오디오 특징은 쓰지 않고</b> 태그만 사용</li>
-      <li>CSV의 <b>TRACK_ID</b>만으로 Jamendo에서 원곡을 찾아 재생 (CSV의 MP3 경로는 쓰지 않음)</li>
-      <li>여러 곡을 빠르게 누르면 <b>마지막에 누른 곡</b>만 재생, 세부장르를 벗어나면 정지</li>
-      <li>기본 client_id 내장, 플레이어의 <b>API 키</b> 버튼으로 교체 가능</li>
-    </ul>
-  </>}>
-    {live}
-    <div className={styles.stats}>{stats.map(([value, label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>
-    {focus === 'audio' ? <>{audio}<GenreBars highlight={genreId} /></> : <div className={styles.twoUp}><GenreBars highlight={genreId} />{audio}</div>}
-  </Layout>
+  return <>
+    <Row no="01 데이터셋 · MTG-Jamendo" title={<>MTG-Jamendo, 태그가 달린 {catalog.tracks.length.toLocaleString()}곡</>} lede={<>
+      <p>Jamendo의 CC 라이선스 음원에 장르·세부장르·악기 태그를 붙인 <strong>MTG-Jamendo</strong> 데이터셋을 정리한 CSV 한 장이 출발점입니다.</p>
+      <ul>
+        <li>곡마다 <b>대장르 1개</b>, <b>세부장르 여러 개</b>, <b>악기 여러 개</b></li>
+        <li>BPM·음량 같은 <b>오디오 특징은 쓰지 않고</b> 태그만 사용</li>
+        <li>장르 칩 {catalog.genres.length}개가 대장르이고, 그 색이 지도의 별 색입니다</li>
+      </ul>
+    </>}>
+      <Live>{genre
+        ? <p className={styles.liveLead}><GenreChip genre={genre} /> {genre.trackIds.length.toLocaleString()}곡 · 전체의 {percent(genre.trackIds.length / catalog.tracks.length, 1)} · 세부장르 {genre.subgenreIds.length}개{subgenre && <> · 지금 <b>{subgenre.name}</b> {subgenre.trackIds.length}곡</>}</p>
+        : <p className={styles.liveLead}>장르에 들어가면 그 장르의 막대를 강조하고 곡 수·세부장르 수를 보여줍니다.</p>}</Live>
+      <div className={styles.stats}>{stats.map(([value, label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>
+      <GenreBars highlight={genreId} />
+    </Row>
+    <Row no="03 시스템 · Jamendo 음원" title={<><code className={styles.titleCode}>TRACK_ID</code> 하나로 음악 불러오기</>} lede={<>
+      <p>MTG-Jamendo의 곡은 실제로 Jamendo에 올라가 있는 CC 라이선스 곡이라, CSV의 <b>TRACK_ID</b>만으로 원곡을 찾을 수 있습니다. CSV의 MP3 경로는 쓰지 않습니다.</p>
+      <ul>
+        <li>여러 곡을 빠르게 누르면 <b>마지막에 누른 곡</b>만 재생</li>
+        <li>기본 client_id 내장, 플레이어의 <b>API 키</b> 버튼으로 교체 가능</li>
+        <li>세부장르를 벗어나면 재생 중지</li>
+      </ul>
+    </>}>
+      <Live note={track && player.trackId === track.id ? player.message : undefined}>{track ? <>
+        <p className={styles.liveLead}>선택한 곡의 CSV 한 줄 · <code>TRACK_ID {track.id}</code> · 아래 주소는 이 곡으로 채웠습니다</p>
+        <dl className={styles.record}>
+          <div><dt>곡</dt><dd>{track.title} — {track.artist} · {formatDuration(track.duration)}</dd></div>
+          <div><dt>대장르</dt><dd><GenreChip genre={catalog.genreById.get(track.genreId)!} /></dd></div>
+          <div><dt>세부장르</dt><dd>{track.subgenreIds.map(id => catalog.subgenreById.get(id)?.name).filter(Boolean).join(', ') || '—'}</dd></div>
+          <div><dt>악기 태그</dt><dd>{track.instruments.join(', ') || '—'}</dd></div>
+          <div><dt>세션</dt><dd className={styles.glyphs}>{sessionsOf(mask).map(s => <span key={s}><SessionGlyph session={index.model.sessions[s].key} size={12} />{index.model.sessions[s].name}</span>)}</dd></div>
+        </dl>
+      </> : <p className={styles.liveLead}>세부장르 플레이리스트에서 곡을 고르면 그 곡의 태그 한 줄과, 그 곡을 불러오는 실제 주소로 아래 단계가 채워집니다.</p>}</Live>
+      <AudioFlow trackId={track?.id ?? null} />
+    </Row>
+  </>
 }
 
-function DataSummary({ focus }: { focus?: LogicFocus }) {
+function DataSummary() {
   const { catalog, state } = useModel()
   const track = state.selectedTrackId ? catalog.trackById.get(state.selectedTrackId) : null
-  if (focus === 'audio' || track) return track
-    ? <>지금 곡 <b>{track.title}</b>은 <code>TRACK_ID {track.id}</code>로 Jamendo API에서 음원 주소를 받아 재생합니다. 실패하면 저장소 주소를 직접 만듭니다.</>
-    : <>곡을 고르면 CSV의 <code>TRACK_ID</code>로 Jamendo API에서 음원 주소를 받아 재생합니다.</>
   const genreId = viewGenreId(state)
   const genre = genreId ? catalog.genreById.get(genreId)! : null
-  return genre
-    ? <><b style={{ color: genre.color }}>{genre.name}</b>은 MTG-Jamendo {catalog.tracks.length.toLocaleString()}곡 중 {genre.trackIds.length}곡({percent(genre.trackIds.length / catalog.tracks.length, 1)}), 세부장르 {genre.subgenreIds.length}개입니다.</>
-    : <>MTG-Jamendo: {catalog.tracks.length.toLocaleString()}곡 · 대장르 {catalog.genres.length}개 · 세부장르 {catalog.subgenres.length}개. 오디오 특징 없이 태그만 씁니다.</>
+  return <>{genre
+    ? <><b style={{ color: genre.color }}>{genre.name}</b>은 MTG-Jamendo {catalog.tracks.length.toLocaleString()}곡 중 {genre.trackIds.length}곡({percent(genre.trackIds.length / catalog.tracks.length, 1)}), 세부장르 {genre.subgenreIds.length}개.</>
+    : <>MTG-Jamendo {catalog.tracks.length.toLocaleString()}곡 · 대장르 {catalog.genres.length}개 · 세부장르 {catalog.subgenres.length}개, 태그만 사용.</>}
+    {' '}{track ? <>지금 곡은 <code>TRACK_ID {track.id}</code>로 Jamendo API에서 불러옵니다.</> : <>음원은 CSV의 <code>TRACK_ID</code>로 Jamendo API에서 불러옵니다.</>}</>
 }
 
 // ---------------------------------------------------------------- 01 data: instruments → sessions
@@ -194,7 +199,8 @@ function SessionsBody() {
   const synth = sessions.findIndex(s => s.key === 'synth')
   const example = categories.find(c => c.genreId === ambient.id && c.session === synth)
   const top = model ? model.lifts.map((lift, s) => ({ lift, s, rate: model.rates[s] })).filter(x => x.rate > .05).sort((a, b) => b.lift - a.lift)[0] : null
-  return <Layout title={<>악기 {instrumentTotal(index)}개를<br />세션 {sessions.length}개로 묶기</>} lede={<>
+  return <>
+    <Row no="01 데이터셋 · 악기 → 세션" title={<>악기 {instrumentTotal(index)}개를 세션 {sessions.length}개로 묶기</>} lede={<>
     <p>악기 태그는 너무 잘게 나뉘어 있어서(예: Pad·Synthesizer·Vocoder) 비슷한 역할끼리 <b>세션</b>으로 묶었습니다. 장르 {genres.length}개 × 세션 {sessions.length}개 중 실제로 존재하는 <b>{categories.length}칸</b>이 추천의 입력, 즉 오른쪽 패널의 악기 구슬입니다.</p>
     <dl className={styles.definitions}>
       <div><dt>family_rate</dt><dd>그 장르 곡 중 이 세션을 쓰는 곡의 비율 → 구슬 <b>크기</b></dd></div>
@@ -235,14 +241,24 @@ function SessionsBody() {
           <small>{c.tracks}곡 · {percent(c.rate)} · {fixed(c.lift, 1)}배 · {c.instruments.join(', ')}</small></li>
       })}</ul>
     </figure>}
-  </Layout>
+    </Row>
+    <Row no="02 추천 알고리즘 · 장르 × 세션 선택표" title={<>고른 칸으로 <em>{catalog.subgenres.length}개 세부장르</em> 채점</>} lede={<>
+      <p>사용자는 <b>장르색 × 세션 무늬</b> 칸을 고릅니다. 악기 구슬 하나가 이 표의 칸 하나입니다. 고른 칸 집합 하나로 모든 세부장르의 점수를 계산하고, 높은 순으로 추천합니다.</p>
+      <p className={styles.note}>칸 색이 진할수록 그 장르에서 자주 쓰는 세션입니다. 점수가 어떻게 계산되는지는 「장르 × 악기 표 자세히 보기」의 로직 보기에서 단계별로 볼 수 있습니다.</p>
+    </>}>
+      <Live>{state.selection.length
+        ? <p className={styles.liveLead}>패널에서 담은 <b>{state.selection.length}칸</b>(흰 테두리)으로 시작합니다. 여기서 칸을 바꿔도 패널의 선택은 그대로입니다.</p>
+        : <p className={styles.liveLead}>아직 담은 구슬이 없어 예시(<b>Jazz × 피아노·금관</b>)로 시작합니다. 칸을 눌러 바꿔 보세요.</p>}</Live>
+      <SelectionTable initial={state.selection.length ? state.selection : defaultSelection(index)} />
+    </Row>
+  </>
 }
 
 function SessionsSummary() {
   const { catalog, index, state } = useModel()
   const genreId = focusGenres(state, index)[0]
   const total = instrumentTotal(index), count = index.model.sessions.length
-  if (!genreId) return <>악기 태그 {total}개를 비슷한 역할끼리 묶어 세션 {count}개로. 구슬 크기 = 그 장르에서 쓰는 비율, 진하기 = 평균 대비 lift.</>
+  if (!genreId) return <>악기 태그 {total}개를 비슷한 역할끼리 묶어 세션 {count}개로. 구슬 하나 = 장르 × 세션 칸 하나이고, 고른 칸으로 세부장르 {catalog.subgenres.length}개를 채점합니다.</>
   const model = index.model.genres.find(g => g.id === genreId)!, genre = catalog.genreById.get(genreId)!
   const top = model.lifts.map((lift, s) => ({ lift, s })).filter(x => model.rates[x.s] > .05).sort((a, b) => b.lift - a.lift)[0]
   const most = model.rates.map((rate, s) => ({ rate, s })).sort((a, b) => b.rate - a.rate)[0]
@@ -390,45 +406,45 @@ function ScoreExplain({ selection }: { selection: number[] }) {
   </>
 }
 
-function ScoringBody() {
+function FormulaBody() {
   const { catalog, index, state } = useModel()
   const has = state.selection.length > 0
-  const [mode, setMode] = useState<'mine' | 'table'>('mine')
+  const selection = has ? state.selection : defaultSelection(index)
   const sessions = index.model.sessions
-  return <Layout title={<>고른 칸으로<br /><em>{catalog.subgenres.length}개 세부장르</em><br />채점</>} lede={<>
-    <p>사용자는 <b>장르색 × 세션 무늬</b> 칸(악기 구슬)을 고릅니다. 고른 칸 집합 하나로 모든 세부장르의 점수를 계산하고, 높은 순으로 추천합니다.</p>
-    <dl className={styles.terms}>
-      <div><dt>q̂</dt><dd>세부장르 프로필. 소속 곡 중 각 세션을 쓰는 비율, 가장 전형적인 세션 = 1. 곡이 적으면 장르 프로필에 기댐 (λ = n/(n+{SHRINKAGE}))</dd></div>
-      <div><dt>prec</dt><dd>고른 칸이 그 세부장르에 얼마나 전형적인가</dd></div>
-      <div><dt>recall</dt><dd>그 세부장르의 전형적인 세션을 얼마나 골랐나</dd></div>
-      <div><dt>core</dt><dd>prec·recall의 조화평균</dd></div>
-    </dl>
-    <code className={styles.formula}>score = ({CORE_WEIGHT}·core + {SIZE_WEIGHT}·size) × focus × explore</code>
-    <p className={styles.note}>size = 곡 수(로그) · focus = {GENRE_FLOOR} + {fixed(1 - GENRE_FLOOR)}×(고른 칸 중 그 장르 행 비율) · explore = 안 가 본 장르 {EXPLORE_BONUS}배 · 다른 장르 행의 같은 세션은 {CROSS_GENRE}만 인정</p>
-  </>}>
-    {has ? <Live note={<span className={styles.switcher}>
-      <button aria-pressed={mode === 'mine'} onClick={() => setMode('mine')}>내 선택 계산</button>
-      <button aria-pressed={mode === 'table'} onClick={() => setMode('table')}>선택표로 실험</button>
-    </span>}>
-      <p className={styles.picks}>{[...new Set(state.selection.map(id => index.cells[id].genreId))].map(g => <GenreChip key={g} genre={catalog.genreById.get(g)!} />)}
-        <span aria-hidden="true">×</span>
-        {state.selection.map(id => <span key={id} className={styles.pickChip} style={{ '--genre-color': catalog.genreById.get(index.cells[id].genreId)!.color } as CSSProperties}>{sessions[index.cells[id].session].name}</span>)}
-        <small>고른 칸 {state.selection.length}개</small></p>
-      {mode === 'mine' ? <ScoreExplain selection={state.selection} /> : <SelectionTable initial={state.selection} />}
-    </Live> : <>
-      <Live><p className={styles.liveLead}>아직 고른 칸이 없어 예시(<b>Jazz × 피아노·금관</b>)로 보여줍니다. 오른쪽 패널에서 구슬을 담으면 이 창이 <b>내 선택의 1위가 몇 점인지</b> 계산 과정으로 바뀝니다.</p></Live>
-      <SelectionTable initial={defaultSelection(index)} />
-    </>}
-  </Layout>
+  return <>
+    <Row no="02 추천 알고리즘 · 세부장르 점수 식" title={<>점수 = <em>적합도</em> × 작은 보정</>} lede={<>
+      <dl className={styles.terms}>
+        <div><dt>q̂</dt><dd>세부장르 프로필. 소속 곡 중 각 세션을 쓰는 비율, 가장 전형적인 세션 = 1. 곡이 적으면 장르 프로필에 기댐 (λ = n/(n+{SHRINKAGE}))</dd></div>
+        <div><dt>prec</dt><dd>고른 칸이 그 세부장르에 얼마나 전형적인가</dd></div>
+        <div><dt>recall</dt><dd>그 세부장르의 전형적인 세션을 얼마나 골랐나</dd></div>
+        <div><dt>core</dt><dd>prec·recall의 조화평균</dd></div>
+      </dl>
+      <code className={styles.formula}>score = ({CORE_WEIGHT}·core + {SIZE_WEIGHT}·size) × focus × explore</code>
+      <p className={styles.note}>size = 곡 수(로그) · focus = {GENRE_FLOOR} + {fixed(1 - GENRE_FLOOR)}×(고른 칸 중 그 장르 행 비율) · explore = 안 가 본 장르 {EXPLORE_BONUS}배 · 다른 장르 행의 같은 세션은 {CROSS_GENRE}만 인정</p>
+    </>}>
+      <Live note={has ? `고른 칸 ${state.selection.length}개` : '예시'}>
+        {has ? <p className={styles.picks}>{[...new Set(state.selection.map(id => index.cells[id].genreId))].map(g => <GenreChip key={g} genre={catalog.genreById.get(g)!} />)}
+          <span aria-hidden="true">×</span>
+          {state.selection.map(id => <span key={id} className={styles.pickChip} style={{ '--genre-color': catalog.genreById.get(index.cells[id].genreId)!.color } as CSSProperties}>{sessions[index.cells[id].session].name}</span>)}</p>
+          : <p className={styles.liveLead}>아직 담은 구슬이 없어 예시(<b>Jazz × 피아노·금관</b>)로 계산합니다. 구슬을 담으면 <b>내 선택의 1위가 몇 점인지</b>로 바뀝니다.</p>}
+        <ScoreExplain selection={selection} />
+      </Live>
+    </Row>
+    <Row no="02 추천 알고리즘 · 세부장르 안의 곡 순서" title={<>세부장르 안에서는 <em>곡</em>마다 점수</>} lede={<PlaylistSteps />}>
+      <PlaylistFigure />
+    </Row>
+  </>
 }
 
-function ScoringSummary() {
+function FormulaSummary() {
   const { catalog, index, state } = useModel()
   const ranked = useMemo(() => rankSubgenres(index, catalog, state.selection, state.genreVisits), [index, catalog, state.selection, state.genreVisits])
-  if (!ranked.length) return <>구슬(장르 × 세션 칸)을 담으면 {catalog.subgenres.length}개 세부장르를 모두 채점해 높은 순으로 추천합니다.</>
+  const subgenre = state.view.level === 'system' ? catalog.subgenreById.get(state.view.subgenreId) : null
+  const songs = subgenre ? <> <b>{subgenre.name}</b> 안의 곡 순서는 match·typical·length 점수와 아티스트 감점으로 정합니다.</> : <> 세부장르 안의 곡은 match·typical·length로 순서를 정합니다.</>
+  if (!ranked.length) return <>score = ({CORE_WEIGHT}·core + {SIZE_WEIGHT}·size) × focus × explore.{songs}</>
   const top = ranked[0], b = breakdown(index, catalog, top.subgenreId, state.selection, state.genreVisits)
   const sub = catalog.subgenreById.get(top.subgenreId)!, genre = catalog.genreById.get(top.genreId)!
-  return <>{state.selection.length}칸으로 {ranked.length}개 세부장르 채점. 1위 <b style={{ color: genre.color }}>{sub.name}</b> {Math.round(top.score * 100)}점 = ({CORE_WEIGHT}·{fixed(b.core)} + {SIZE_WEIGHT}·{fixed(b.size)}) × {fixed(b.focus)} × {fixed(b.explore)}</>
+  return <>1위 <b style={{ color: genre.color }}>{sub.name}</b> {Math.round(top.score * 100)}점 = ({CORE_WEIGHT}·{fixed(b.core)} + {SIZE_WEIGHT}·{fixed(b.size)}) × {fixed(b.focus)} × {fixed(b.explore)}.{songs}</>
 }
 
 // ---------------------------------------------------------------- 02 algorithm: songs inside a subgenre
@@ -459,11 +475,7 @@ function WeightStack({ idle }: { idle: boolean }) {
   </>
 }
 
-function PlaylistBody() {
-  const { catalog, index, state } = useModel()
-  const subgenreId = state.view.level === 'system' ? state.view.subgenreId : null
-  const scored = useMemo(() => subgenreId ? scoredPlaylist(catalog, subgenreId, state.selection) : [], [catalog, subgenreId, state.selection])
-  const idle = !state.selection.length
+function PlaylistSteps() {
   const steps: [string, ReactNode, ReactNode][] = [
     ['① match', <>F1(prec, recall)</>, <>고른 칸 중 곡이 가진 세션의 비율(prec)과, 곡의 세션 중 고른 세션의 비율(recall). 다른 장르 행은 {CROSS_GENRE}만 인정.</>],
     ['② typical', <>mean<sub>s ∈ T</sub> q_S(s) / max q_S</>, <>곡의 편성이 그 세부장르에서 흔한 세션으로 이루어졌는가. T = 곡의 세션 집합.</>],
@@ -471,15 +483,21 @@ function PlaylistBody() {
     ['④ 곡 점수', <>{TRACK_WEIGHTS.match}·match + {TRACK_WEIGHTS.typical}·typical + {TRACK_WEIGHTS.length}·length</>, <>칸을 안 골랐으면 {IDLE_WEIGHTS.typical}·typical + {IDLE_WEIGHTS.length}·length. 동점 방지용 해시 잡음 ≤ 0.008.</>],
     ['⑤ 순서', <>argmax [점수 − {ARTIST_PENALTY}·k<sub>artist</sub>]</>, <>k = 이미 목록에 들어간 같은 아티스트 곡 수. 매번 가장 큰 곡을 하나씩 뽑습니다.</>],
   ]
-  const lede = <ol className={styles.steps}>{steps.map(([label, formula, text]) => <li key={label}>
+  return <ol className={styles.steps}>{steps.map(([label, formula, text]) => <li key={label}>
     <span className={styles.stepLabel}>{label}</span><code>{formula}</code><p>{text}</p>
   </li>)}</ol>
-  const title = <>세부장르 안에서는<br /><em>곡</em>마다 점수</>
+}
+
+function PlaylistFigure() {
+  const { catalog, index, state } = useModel()
+  const subgenreId = state.view.level === 'system' ? state.view.subgenreId : null
+  const scored = useMemo(() => subgenreId ? scoredPlaylist(catalog, subgenreId, state.selection) : [], [catalog, subgenreId, state.selection])
+  const idle = !state.selection.length
   if (!subgenreId || !scored.length) {
     const penalty: [string, string, number, number, string][] = [
       ['A', '곡 1', .90, .90, '1'], ['A', '곡 2', .85, .85 - ARTIST_PENALTY, '3'], ['B', '곡 1', .80, .80, '2'],
     ]
-    return <Layout title={title} lede={lede}>
+    return <>
       <Live><p className={styles.liveLead}>세부장르에 들어가면 그 플레이리스트의 실제 곡 점수(match·typical·length와 아티스트 감점)를 여기서 보여줍니다.</p></Live>
       <figure className={styles.panel}><figcaption>곡 점수 = {TRACK_WEIGHTS.match}·match + {TRACK_WEIGHTS.typical}·typical + {TRACK_WEIGHTS.length}·length</figcaption><WeightStack idle={false} /></figure>
       <div className={styles.twoUp}>
@@ -493,7 +511,7 @@ function PlaylistBody() {
           <p className={styles.caption}>한 아티스트가 목록을 독차지하지 않도록, 두 번째 곡은 다른 곡보다 {ARTIST_PENALTY} 이상 잘 맞을 때만 앞에 섭니다.</p>
         </figure>
       </div>
-    </Layout>
+    </>
   }
   const subgenre = catalog.subgenreById.get(subgenreId)!, genre = catalog.genreById.get(subgenre.genreId)!
   const own = index.subgenreRates.get(subgenreId)!, top = Math.max(...own) || 1
@@ -509,7 +527,7 @@ function PlaylistBody() {
   const shown = rows.slice(0, 8)
   if (selectedIndex >= 8) shown.push(rows[selectedIndex])
   const repeats = rows.filter(r => r.k > 0).length
-  return <Layout title={title} lede={lede}>
+  return <>
     <Live note={`${subgenre.name} · ${scored.length}곡 · ${idle ? '칸을 고르지 않음' : `고른 칸 ${state.selection.length}개`}`}>
       <p className={styles.liveLead}><GenreChip genre={genre} /> <b>{subgenre.name}</b> 플레이리스트가 이 순서인 이유. {idle ? <>칸을 고르지 않아 <b>{IDLE_WEIGHTS.typical}·typical + {IDLE_WEIGHTS.length}·length</b>로 정렬합니다.</> : <>고른 칸과의 <b>match</b>가 가장 크게 작용합니다.</>}{repeats > 0 && <> 같은 아티스트의 두 번째 곡부터 −{ARTIST_PENALTY}씩 감점({repeats}곡).</>}</p>
       <WeightStack idle={idle} />
@@ -532,14 +550,7 @@ function PlaylistBody() {
       <figcaption>length: 2:30–5:00이면 1 · 점 = {subgenre.name}의 곡{selectedIndex >= 0 && ', 흰 점 = 선택한 곡'}</figcaption>
       <LengthChart color={genre.color} marks={rows.map(r => ({ duration: r.track.duration, on: r.track.id === state.selectedTrackId, label: `${r.track.title} ${formatDuration(r.track.duration)}` }))} />
     </figure>
-  </Layout>
-}
-
-function PlaylistSummary() {
-  const { catalog, state } = useModel()
-  const subgenre = state.view.level === 'system' ? catalog.subgenreById.get(state.view.subgenreId) : null
-  const formula = state.selection.length ? `${TRACK_WEIGHTS.match}·match + ${TRACK_WEIGHTS.typical}·typical + ${TRACK_WEIGHTS.length}·length` : `${IDLE_WEIGHTS.typical}·typical + ${IDLE_WEIGHTS.length}·length`
-  return <>{subgenre ? <><b>{subgenre.name}</b> {subgenre.trackIds.length}곡을</> : '세부장르 안의 곡을'} {formula}로 매기고, 같은 아티스트는 곡마다 −{ARTIST_PENALTY}씩 감점해 순서를 정합니다.</>
+  </>
 }
 
 // ---------------------------------------------------------------- 03 system: genre colors
@@ -590,7 +601,7 @@ function ColorsBody() {
   const scale = (size / 2 - 22) / reach
   const px = (c: LabColor) => [center + c.lab[1] * scale, center - c.lab[2] * scale]
   const rings = [10, 20, 30, 40].filter(r => r < reach)
-  return <Layout title={<>{colors.length}개 장르색,<br /><em>I want hue</em>로 고르기</>} lede={<>
+  return <Row no="03 시스템 · 장르색" title={<>{colors.length}개 장르색, <em>I want hue</em>로 고르기</>} lede={<>
     <p><b>I want hue</b>는 색상·채도·명도 범위를 정하면, 그 안에서 <b>사람 눈에 서로 가장 멀리 떨어진 색</b>을 CIELAB 공간에서 골라 주는 도구입니다.</p>
     <ul>
       <li>검은 우주 위에서 별빛처럼 보이도록 <b>밝은 파스텔</b> 구간에서 {colors.length}색 생성</li>
@@ -633,7 +644,7 @@ function ColorsBody() {
         <p className={styles.caption}>전체에서 가장 가까운 쌍: {nearestPair.a.genre.name} ↔ {nearestPair.b.genre.name} (ΔE {nearestPair.d.toFixed(1)}). 색만으로 구분하기 어려운 경우를 위해 이름·무늬를 함께 표시합니다.</p>
       </figure>
     </div>
-  </Layout>
+  </Row>
 }
 
 function ColorsSummary() {
@@ -647,10 +658,9 @@ function ColorsSummary() {
 
 // ---------------------------------------------------------------- registry
 
-export const topics: Record<LogicTopic, { section: string; crumb: string; title: string; Body: (props: { focus?: LogicFocus }) => ReactNode; Summary: (props: { focus?: LogicFocus }) => ReactNode }> = {
-  data: { section: '01 데이터셋', crumb: 'MTG-Jamendo와 Jamendo API', title: '데이터셋과 음원', Body: DataBody, Summary: DataSummary },
-  sessions: { section: '01 데이터셋', crumb: '악기 태그 → 세션', title: '악기를 세션으로', Body: SessionsBody, Summary: SessionsSummary },
-  scoring: { section: '02 추천 알고리즘', crumb: '세부장르 점수', title: '세부장르 채점', Body: ScoringBody, Summary: ScoringSummary },
-  playlist: { section: '02 추천 알고리즘', crumb: '세부장르 안의 곡 순서', title: '곡 순서', Body: PlaylistBody, Summary: PlaylistSummary },
-  colors: { section: '03 시스템', crumb: '장르색: I want hue', title: '장르색', Body: ColorsBody, Summary: ColorsSummary },
+export const topics: Record<LogicTopic, { crumb: string; Body: () => ReactNode; Summary: () => ReactNode }> = {
+  data: { crumb: 'MTG-Jamendo 데이터셋 · Jamendo 음원', Body: DataBody, Summary: DataSummary },
+  sessions: { crumb: '악기 → 세션 · 장르 × 세션 선택표', Body: SessionsBody, Summary: SessionsSummary },
+  formula: { crumb: '세부장르 점수 식 · 세부장르 안의 곡 순서', Body: FormulaBody, Summary: FormulaSummary },
+  colors: { crumb: '장르색: I want hue', Body: ColorsBody, Summary: ColorsSummary },
 }

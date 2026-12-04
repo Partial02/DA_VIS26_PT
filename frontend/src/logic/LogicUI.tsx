@@ -3,30 +3,31 @@ import type { CSSProperties, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '../components/Icon'
 import { useLogic } from './LogicContext'
-import type { LogicFocus, LogicTopic } from './LogicContext'
+import type { LogicTopic } from './LogicContext'
 import { topics } from './topics'
 import styles from './Logic.module.css'
 
 /**
- * A small label pinned to the top edge of a Part 2 panel (its parent gets a dashed outline).
- * Hover or focus floats a live one-line summary; a click opens the full logic window.
+ * A small label that sits in the flow of a Part 2 heading (legend, summary, map title), so it never
+ * covers the panel's own controls. Hover or focus floats a live one-line summary; a click opens
+ * the full logic window.
  */
-export function LogicTag({ topic, label, focus, inline }: { topic: LogicTopic; label: string; focus?: LogicFocus; inline?: boolean }) {
+export function LogicTag({ topic, label }: { topic: LogicTopic; label: string }) {
   const { enabled, show } = useLogic()
   const button = useRef<HTMLButtonElement>(null)
   const [peek, setPeek] = useState<DOMRect | null>(null)
   if (!enabled) return null
-  const { Summary, section, title } = topics[topic]
+  const { Summary, crumb } = topics[topic]
   const place = () => setPeek(button.current?.getBoundingClientRect() ?? null)
   return <>
-    <button ref={button} type="button" data-logic-tag={inline ? undefined : ''} data-inline={inline || undefined} className={styles.tag}
-      aria-label={`로직 보기: ${label}. ${title} 설명 창 열기`}
+    <button ref={button} type="button" data-logic-tag className={styles.tag}
+      aria-label={`로직 보기: ${label}. ${crumb} 설명 창 열기`}
       onPointerEnter={place} onPointerLeave={() => setPeek(null)} onFocus={place} onBlur={() => setPeek(null)}
-      onClick={event => { event.stopPropagation(); setPeek(null); show(topic, focus) }}>
+      onClick={event => { event.preventDefault(); event.stopPropagation(); setPeek(null); show(topic) }}>
       <Icon name="info" size={12} />{label}
     </button>
-    {peek && createPortal(<Peek rect={peek}><span className={styles.peekHead}>LOGIC · {section} › {topics[topic].crumb}</span>
-      <p><Summary focus={focus} /></p><span className={styles.peekHint}>클릭하면 자세히 · 지금 화면과 연결된 계산</span></Peek>, document.body)}
+    {peek && createPortal(<Peek rect={peek}><span className={styles.peekHead}>LOGIC › {crumb}</span>
+      <p><Summary /></p><span className={styles.peekHint}>클릭하면 자세히 · 지금 화면과 연결된 계산</span></Peek>, document.body)}
   </>
 }
 
@@ -73,11 +74,11 @@ export function LogicDialog() {
     <div className={styles.window}>
       <div className={styles.titlebar}>
         <span className={styles.dots} aria-hidden="true"><i /><i /><i /></span>
-        <p id="logicCrumb">LOGIC · {topic.section} › <b>{topic.crumb}</b></p>
+        <p id="logicCrumb">LOGIC › <b>{topic.crumb}</b></p>
         <kbd>Esc</kbd>
         <button onClick={close} aria-label="로직 창 닫기" autoFocus><Icon name="close" size={16} /></button>
       </div>
-      <div className={styles.body}><p className={styles.section}>{topic.section}</p><Body key={open.topic + (open.focus ?? '')} focus={open.focus} /></div>
+      <div className={styles.body}><Body key={open.topic} /></div>
     </div>
   </dialog>, document.body)
 }
