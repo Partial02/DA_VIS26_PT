@@ -46,21 +46,26 @@
     letter-spacing: -.02em;
   }
   .resonance.ready h1 { clip-path: inset(50%); }
-  /* Enter button: appears once the stars have formed the title */
+  /* Enter button: appears once the stars have formed the title.
+     Same glass look and press as the page 1 buttons (.liquid-glass). */
   .resonance a {
     position: absolute; left: 50%; bottom: max(56px, 8vh, env(safe-area-inset-bottom));
-    display: inline-flex; align-items: center; justify-content: center;
+    display: inline-flex; align-items: center; justify-content: center; overflow: hidden;
     min-width: 168px; min-height: 52px; padding: 0 34px 0 40px; border-radius: 999px;
-    border: 1px solid rgba(237,245,244,.32); background: rgba(255,255,255,.035);
-    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-    box-shadow: 0 0 38px rgba(141,107,255,.14);
+    border: 1px solid #e5efff4d;
+    background: linear-gradient(135deg,#e6f2ff20,#c7d6ee08 55%,#a493d412);
+    backdrop-filter: blur(18px) saturate(155%); -webkit-backdrop-filter: blur(18px) saturate(155%);
+    box-shadow: inset 0 1px 1px #fff5, inset 0 -1px 1px #0005, 0 5px 20px #0003;
     font: 400 13px/1 var(--sans); letter-spacing: .24em; color: #edf5f4;
-    white-space: nowrap; text-decoration: none;
+    white-space: nowrap; text-decoration: none; cursor: pointer;
     opacity: 0; visibility: hidden; transform: translate(-50%, 10px);
-    transition: opacity .9s ease, transform .9s ease, visibility 0s linear .9s, background .25s, border-color .25s, box-shadow .25s;
+    transition: opacity .9s ease, transform .9s ease, visibility 0s linear .9s, background .2s, border-color .2s;
   }
-  .resonance.formed a { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
-  .resonance a:hover, .resonance a:focus-visible { background: rgba(255,255,255,.08); border-color: rgba(237,245,244,.6); box-shadow: 0 0 46px rgba(141,107,255,.28); }
+  .resonance a::before { content: ""; position: absolute; inset: 0 0 50%; border-radius: inherit; background: linear-gradient(#ffffff18, transparent); pointer-events: none; }
+  .resonance.formed a { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .9s ease, transform .2s, visibility 0s, background .2s, border-color .2s; }
+  .resonance a:hover, .resonance a:focus-visible { border-color: #b7a0e4; background: linear-gradient(135deg,#dcefff22,#a493d410); }
+  .resonance a:active { border-color: #b7a0e4; background: linear-gradient(135deg,#dbcdff29,#a493d41b); }
+  .resonance.formed a:active { transform: translate(-50%, 1px); }
 </style>
 </head>
 <body>
