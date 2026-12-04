@@ -35,6 +35,7 @@ export interface ExploreSnapshot {
 }
 
 export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
+  const root = useRef<HTMLElement>(null)
   const tour = useWalkthrough()
   const scene = tour?.scene
   const saved = useRef(snapshot?.panels).current
@@ -90,11 +91,26 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
     const frame = requestAnimationFrame(() => {
       const body = dockRef.current?.querySelector<HTMLElement>('[data-dock-body]')
       if (!body) return
-      const target = scene.scrollTo && body.querySelector<HTMLElement>(`[data-tour-anchor="${scene.scrollTo}"]`)
-      body.scrollTop = target ? body.scrollTop + target.getBoundingClientRect().top - body.getBoundingClientRect().top : 0
+      const target = scene.scrollTo && body.querySelector<HTMLElement>(`[data-tour-anchor="${scene.scrollTo.anchor}"]`)
+      if (target) {
+        const top = target.getBoundingClientRect().top - body.getBoundingClientRect().top
+        if (scene.scrollTo?.align !== 'nearest' || top + target.offsetHeight > body.clientHeight) body.scrollTop += top
+      } else {
+        body.scrollTop = 0
+      }
     })
     return () => cancelAnimationFrame(frame)
   }, [scene, dockOpen])
+  useLayoutEffect(() => {
+    const annotation = scene?.annotation?.target
+    if (!activePanel || transitioning || !annotation || !('selector' in annotation)) return
+    const body = root.current?.querySelector<HTMLElement>('[data-tour-panel-body]')
+    const target = body?.querySelector<HTMLElement>(annotation.selector)
+    if (!body || !target) return
+    const top = target.getBoundingClientRect().top - body.getBoundingClientRect().top
+    const bottom = top + target.offsetHeight
+    if (top < 0 || bottom > body.clientHeight) body.scrollTop += top - 8
+  }, [scene, activePanel, transitioning])
   function togglePicking(next: boolean) {
     setPicking(next)
     // Keep focus inside the dock: on the way in at the back button, on the way out at the filter button.
@@ -121,19 +137,19 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
   ] as const
   const panelLabel = tools.find(tool => tool.id === activePanel)?.label
   const clampWidth = (width: number, main: Element) => Math.max(380, Math.min(main.getBoundingClientRect().width * .6, width))
-  return <main className={styles.explorer} data-tour={tour ? true : undefined} data-panel={activePanel ?? undefined} data-traveling={transitioning} data-system={Boolean(subgenre)} data-dock={dockOpen} data-map={mapOpen}
+  return <main ref={root} className={styles.explorer} data-tour={tour ? true : undefined} data-tour-subtitle={scene?.subtitle ? true : undefined} data-panel={activePanel ?? undefined} data-traveling={transitioning} data-system={Boolean(subgenre)} data-dock={dockOpen} data-map={mapOpen}
     style={{ '--dock-width': `${dockWidth}px` } as CSSProperties}>
     {webgl ? <Suspense fallback={<div className={styles.sceneLoading}>GATHERING THE STARS<span /></div>}><Scene tourScene={scene} bookmark={snapshot} reduced={reduced} onUnavailable={() => setWebgl(false)} onBoundsChange={setMapBounds} zoomRef={zoom} /></Suspense>
       : <div className={styles.sceneFallback}><Icon name="star" size={32} /><h2>소리의 지도를 목록으로 만나보세요.</h2><p>이 브라우저에서 3D 지도를 표시할 수 없습니다.<br />장르 탐색과 추천은 계속 사용할 수 있어요.</p><button className="outlinedButton" onClick={() => setActivePanel('genres')}>장르 목록 열기 <Icon name="arrow" /></button></div>}
     <div className={styles.worldHeading}>
-      {headingGenre && <div className={styles.worldTitleRow}>
+      {headingGenre && <div className={styles.worldTitleRow} data-tour-obstacle>
         <button className={styles.parentButton} aria-label={headingSubgenre ? `${headingGenre.name}로 돌아가기` : '전체 지도로 돌아가기'}
           onClick={() => dispatch({ type: 'navigate', destination: headingSubgenre ? { level: 'genre', genreId: headingGenre.id } : { level: 'universe' } })}><Icon name="chevron" size={24} /></button>
         <h1 id="worldTitle" key={headingSubgenre?.id ?? headingGenre.id} style={{ color: headingGenre.color }}>{headingSubgenre ? headingSubgenre.name : headingGenre.name}</h1>
       </div>}
     </div>
     {/* Left column, vertically centered: the zoom box sits just above the tool rail, each its own glass. */}
-    <div className={styles.leftTools}>
+    <div className={styles.leftTools} data-tour-obstacle>
       {webgl && <LiquidGlass className={styles.zoomPill} role="group" aria-label="지도 배율 조절">
         <button aria-label="지도 확대" title="확대 (+)" disabled={transitioning} onClick={() => zoom.current?.zoomIn()}><Icon name="plus" size={16} /></button>
         <button aria-label="지도 축소" title="축소 (-)" disabled={transitioning} onClick={() => zoom.current?.zoomOut()}><Icon name="minus" size={16} /></button>
@@ -147,7 +163,7 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
     {activePanel && <LiquidGlass as="section" id="exploreTools" className={styles.utilityPanel} aria-label={panelLabel}
       onKeyDown={event => { if (event.key === 'Escape' && !(event.target as Element).closest('dialog')) { event.stopPropagation(); closePanel() } }}>
       <div className={styles.utilityPanelHeader}><span>{panelLabel}</span><button onClick={closePanel} aria-label="패널 닫기"><Icon name="close" size={18} /></button></div>
-      <div className={styles.utilityPanelBody}>
+      <div className={styles.utilityPanelBody} data-tour-panel-body>
         {activePanel === 'genres' && <AtlasDialog open onClose={closePanel} />}
         {activePanel === 'visits' && <VisitPanel />}
       </div>
@@ -184,7 +200,7 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
     {/* The overview map folds into a single map button in its corner, and opens from it again. */}
     {mapOpen ? <MiniMapDock bounds={webgl ? mapBounds : null} onClose={() => toggleMap(false)} />
       : <LiquidGlass className={styles.mapButton}><button data-map-open aria-label="전체 지도 열기" title="전체 지도" aria-controls="miniMapDock" onClick={() => toggleMap(true)}><Icon name="map" size={20} /></button></LiquidGlass>}
-    {tour && <WalkthroughLayers ready={!transitioning} color={catalog.genreById.get('experimental')!.color} />}
+    {tour && <WalkthroughLayers ready={!transitioning} hasMap={webgl} color={catalog.genreById.get('experimental')!.color} />}
     <div className="srOnly" role="status" aria-live="polite">{!transitioning && (subgenre ? `${genre!.name}, ${subgenre.name}. ${subgenre.trackIds.length}곡. 방문 ${state.visits[subgenre.id] ?? 0}회.` : genre ? `${genre.name}. 방문 ${state.genreVisits[genre.id] ?? 0}회. 세부장르 ${genre.subgenreIds.length}개.` : '전체 음악 지도. 15개 장르, 4961곡.')}</div>
   </main>
 }

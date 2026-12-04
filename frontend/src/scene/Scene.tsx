@@ -180,9 +180,10 @@ interface Label {
 }
 
 // Project into the existing DOM tree; avoid extra React roots inside the WebGL renderer.
-function LabelProjection({ labels, elements, lines, container, flight, onUnavailable, onReady }: {
+function LabelProjection({ labels, elements, lines, container, flight, onUnavailable, onReady, annotationPosition, annotationAnchor }: {
   labels: Label[]; elements: RefObject<Map<string, HTMLButtonElement>>; lines: RefObject<Map<string, SVGLineElement>>; onUnavailable: () => void; onReady: () => void
   container: RefObject<HTMLDivElement | null>; flight: RefObject<FlightState>
+  annotationPosition?: SpacePosition; annotationAnchor: RefObject<HTMLSpanElement | null>
 }) {
   const vector = useMemo(() => new Vector3(), [])
   const ready = useRef(false)
@@ -198,6 +199,13 @@ function LabelProjection({ labels, elements, lines, container, flight, onUnavail
       container.current.inert = flight.current.busy
     }
     if (!ready.current) { ready.current = true; onReady() }
+    const anchor = annotationAnchor.current
+    if (anchor && annotationPosition) {
+      vector.set(...annotationPosition).project(camera)
+      const visible = !flight.current.busy && Math.abs(vector.x) < 1 && Math.abs(vector.y) < 1 && Math.abs(vector.z) < 1
+      anchor.style.visibility = visible ? 'visible' : 'hidden'
+      if (visible) anchor.style.transform = `translate3d(${(vector.x + 1) * size.width / 2}px, ${(1 - vector.y) * size.height / 2}px, 0)`
+    }
     const boxes: { x: number; y: number; w: number; h: number }[] = []
     for (const label of labels) {
       const element = elements.current.get(label.id)
@@ -249,6 +257,7 @@ export default function Scene({ reduced, onUnavailable, onBoundsChange, zoomRef,
 } & TourCameraProps) {
   const { catalog, state, dispatch } = useExperience()
   const viewport = useRef<HTMLDivElement>(null)
+  const annotationAnchor = useRef<HTMLSpanElement>(null)
   const start = useRef<[number, number] | null>(null)
   const suppressUntil = useRef(0)
   const controls = useRef<NavigationControls | null>(null)
@@ -314,6 +323,9 @@ export default function Scene({ reduced, onUnavailable, onBoundsChange, zoomRef,
         navigate: () => { if (!suppressed()) dispatch({ type: 'navigate', destination: 'color' in item ? { level: 'genre', genreId: item.id } : { level: 'system', genreId: item.genreId, subgenreId: item.id } }) },
       }))
   }, [catalog, dispatch, hovered, state.selectedTrackId, sceneView, state.visits, state.genreVisits])
+  const target = tourScene?.annotation?.target
+  const spaceId = target && 'spaceId' in target && JSON.stringify(tourScene?.view) === JSON.stringify(sceneView) ? target.spaceId : null
+  const annotationPosition = spaceId ? (catalog.genreById.get(spaceId) ?? catalog.subgenreById.get(spaceId) ?? catalog.trackById.get(spaceId))?.position : undefined
   return <div ref={viewport} data-tour-camera={tourScene ? true : undefined} className={`${styles.viewport} ${sceneView.level === 'universe' ? styles.universe : ''}`} data-system={state.view.level === 'system'} data-hovered={sceneView.level !== 'system' && hovered !== null} tabIndex={0} role="region" aria-busy={traveling} aria-label="장르 우주 지도. 드래그로 회전, 우클릭 드래그 또는 두 손가락으로 이동, 휠로 접근하거나 물러납니다. 방향키로 회전하고 0으로 원래 보기를 복원합니다."
     onKeyDown={event => {
       if (event.target !== event.currentTarget) return
@@ -349,10 +361,11 @@ export default function Scene({ reduced, onUnavailable, onBoundsChange, zoomRef,
           <ParticleField view={state.view} reduced={reduced} suppressed={suppressed} highlighted={hovered} onHover={highlight} />
           <ConstellationLinks view={sceneView} highlighted={sceneView.level === 'universe' ? hovered : null} />
           {!traveling && <MusicSystem view={sceneView} reduced={reduced} suppressed={suppressed} hovered={starHover} onHover={setStarHover} />}
-          <LabelProjection labels={labels} elements={elements} lines={lines} container={labelsContainer} flight={flight} onUnavailable={onUnavailable} onReady={() => setReady(true)} />
+          <LabelProjection labels={labels} elements={elements} lines={lines} container={labelsContainer} flight={flight} onUnavailable={onUnavailable} onReady={() => setReady(true)} annotationPosition={annotationPosition} annotationAnchor={annotationAnchor} />
         </Suspense>
       </Canvas>
     </CanvasBoundary>
+    {annotationPosition && <span key={spaceId} ref={annotationAnchor} data-tour-space={spaceId} className={styles.tourPoint} aria-hidden="true" />}
     {!ready && <div className={styles.loadingStars} role="status"><i />GATHERING THE STARS</div>}
     <div ref={labelsContainer} className={styles.labels} style={{ opacity: 0 }}><svg className={styles.labelLines} aria-hidden="true">{labels.filter(l => !l.track).map(label => <line key={label.id} data-highlighted={hovered === label.id} ref={element => { if (element) lines.current.set(label.id, element); else lines.current.delete(label.id) }} />)}</svg>{labels.map(label => <button key={label.id}
       ref={element => { if (element) elements.current.set(label.id, element); else elements.current.delete(label.id) }}

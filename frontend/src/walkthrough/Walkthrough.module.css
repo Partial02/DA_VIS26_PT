@@ -1,10 +1,11 @@
 .overlay { position: absolute; inset: 0; pointer-events: none; z-index: 18; font-family: 'Diphylleia', 'Noto Sans KR', serif; font-weight: 400; font-style: normal; }
 .stage { position: absolute; left: 64px; right: var(--dock-space); bottom: 0; display: grid; justify-items: center; transition: right .32s ease, bottom .32s ease; }
-.caption { position: relative; isolation: isolate; width: min(100%, 670px); padding: 18px 26px clamp(12px, 2.4vh, 30px); text-align: center; text-wrap: pretty; word-break: keep-all; }
-.caption::before { content: ''; position: absolute; z-index: -1; inset: -22px -7% 0; background: linear-gradient(0deg, #030309f5 5%, #030309eb 56%, transparent); mask-image: linear-gradient(90deg, transparent, black 14%, black 86%, transparent); }
+.caption { position: relative; isolation: isolate; justify-items: center; display: grid; width: min(100%, 670px); padding: 18px 26px clamp(12px, 2.4vh, 30px); text-align: center; text-wrap: pretty; word-break: keep-all; }
+.caption[data-tour-caption]::before { content: ''; position: absolute; z-index: -1; inset: -22px -7% 0; background: linear-gradient(0deg, #030309f5 5%, #030309eb 56%, transparent); mask-image: linear-gradient(90deg, transparent, black 14%, black 86%, transparent); }
 .chapter, .count { font-family: 'Instrument Sans', sans-serif; font-size: 10px; font-weight: 600; letter-spacing: .13em; color: var(--tour-accent); }
 .chapter { display: flex; justify-content: center; align-items: center; gap: 9px; font-family: inherit; font-weight: inherit; }
 .chapter i { width: 23px; height: 1px; background: currentColor; opacity: .55; }
+.copy { width: 100%; }
 .copy h2 { margin: 7px 0 5px; font-size: clamp(22px, 2.2vw, 34px); font-weight: inherit; line-height: 1.28; color: #f2eff6; }
 .copy p { margin: 0; line-height: 1.6; font-size: clamp(15px, 1.22vw, 21px); color: #d2ceda; text-shadow: 0 1px 5px #000; }
 .navigation { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 7px; }
@@ -14,19 +15,66 @@
 .count i { font-style: normal; color: #898096; margin: 0 2px; }
 .divider { height: 11px; width: 1px; background: #a99db766; }
 .navigation .action { font-size: 12px; color: #b8b2c6; }
-.annotation { position: absolute; max-width: 215px; opacity: 0; transition: opacity .18s ease; font-size: 12px; line-height: 1.5; color: #e7e1ee; text-shadow: 0 1px 5px #000; background: radial-gradient(ellipse, #080811ce 25%, transparent 75%); padding: 3px 7px; }
-.annotation::after { content: ''; position: absolute; top: 50%; width: 16px; height: 1px; background: var(--tour-accent); opacity: .75; }
-.annotation[data-side='left']::after { left: 100%; }
-.annotation[data-side='right']::after { right: 100%; }
-.annotation[data-side='above']::after { top: 100%; left: 50%; width: 1px; height: 10px; }
+.caption:not([data-tour-caption]) { padding-top: 0; padding-bottom: 12px; }
+.caption:not([data-tour-caption]) .navigation { margin-top: 0; gap: 5px; }
+.attention { position: absolute; inset: 0; opacity: 0; transition: opacity .2s ease; }
+.attention[data-visible='true'] { opacity: 1; }
+.annotationPosition { position: absolute; width: max-content; max-width: min(286px, calc(100% - 24px)); }
+.annotationGlass:global(.liquidGlass) {
+  overflow: hidden;
+  border-radius: 20px;
+  padding: 12px 16px 13px;
+  background: linear-gradient(145deg, #49326c99, #1c1834d9 56%, #182346ba);
+  box-shadow: 0 8px 36px #04020b84, 0 0 24px #9070ea29, inset 0 1px 12px #cbb4ff32;
+  transform: scale(.96);
+  filter: blur(5px);
+  transition: transform .32s cubic-bezier(.2,.75,.25,1), filter .24s ease;
+}
+.attention[data-visible='true'] .annotationGlass { transform: none; filter: none; }
+.annotationShine {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(111deg, transparent 26%, #947eff0f 43%, #d0a8ff42 50%, #7795ff28 57%, transparent 72%);
+  background-size: 250% 100%;
+  background-position: 100% 0;
+  animation: glassSweep 9s ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+.attention[data-visible='true'] .annotationShine { animation-play-state: running; }
+@keyframes glassSweep { to { background-position: 0 0; } }
+.annotationLabel { margin: 0; font-size: 15px; line-height: 1.4; color: #f5edff; }
+.annotationText { margin: 5px 0 0; color: #ebe3f5; font-size: 15px; line-height: 1.48; word-break: keep-all; overflow-wrap: anywhere; }
+.annotationOutline {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 1px solid #cba3ffd9;
+  border-radius: 12px;
+  box-shadow: 0 0 12px #9d68ff6b, inset 0 0 6px #9769f540;
+}
+.annotationOutline[data-point='true'] { border-radius: 50%; }
+.attention[data-visible='true'] .annotationOutline { animation: targetGlow 4.8s ease-in-out infinite alternate; }
+@keyframes targetGlow { to { box-shadow: 0 0 17px #a574ff86, inset 0 0 8px #9769f54d; } }
+.annotationLine { position: absolute; top: 0; left: 0; height: 1px; transform-origin: 0 50%; background: linear-gradient(90deg, #ddb9fff0, #b28cf974); }
 @media (max-width: 900px) {
   .stage { left: 0; right: 0; }
   [data-dock='true'] > .overlay .stage { bottom: calc(var(--tour-mobile-dock) + 14px); }
   .caption { padding: 8px 18px; }
+  .annotationPosition { max-width: min(252px, calc(100% - 24px)); }
+  .annotationText { font-size: 14px; }
   .copy p { font-size: 14px; line-height: 1.45; }
   .copy h2 { font-size: 20px; margin: 4px 0; }
   .navigation { margin-top: 1px; }
 }
 @media (min-width: 901px) {
   [data-map='true'] > .overlay .stage { left: 198px; }
+}
+
+@media (max-width: 600px) and (max-height: 650px) {
+  .annotationPosition { max-width: min(240px, calc(100% - 24px)); }
+  .annotationGlass:global(.liquidGlass) { padding: 8px 12px; }
+  .annotationLabel, .annotationText { font-size: 13px; line-height: 1.35; }
+  .navigation button[aria-label='Part 3로'] { font-size: 15px; }
 }

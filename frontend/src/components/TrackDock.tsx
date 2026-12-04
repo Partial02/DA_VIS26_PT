@@ -74,7 +74,7 @@ export function TrackDock() {
   if (!scored.length) return null
   return <aside className={styles.trackDock} aria-label="현재 영역의 플레이리스트" style={{ '--genre-color': color } as CSSProperties}>
     <div className={styles.panelHeading}><span>플레이리스트 · {scored.length.toLocaleString()}곡</span><span>{state.selection.length ? '고른 범주에 어울리는 순' : '대표성·길이 순'}</span></div>
-      <div className={styles.trackList}>{scored.map(({ track, score }, index) => <button key={track.id}
+      <div className={styles.trackList}>{scored.map(({ track, score }, index) => <button key={track.id} data-track-id={track.id}
         className={`${styles.trackCard} ${current?.id === track.id ? styles.activeTrack : ''}`}
         aria-pressed={current?.id === track.id} onClick={() => { dispatch({ type: 'selectTrack', id: track.id }); void jamendoPlayer.play(track) }}>
         <span className={styles.trackIndex}>{String(index + 1).padStart(2, '0')}</span>
