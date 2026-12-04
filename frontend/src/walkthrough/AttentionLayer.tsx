@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { LiquidGlass } from '../components/LiquidGlass'
 import { useReducedMotion } from '../state/useReducedMotion'
 import type { TourScene } from './scenes'
+import { NarrationText } from './NarrationText'
 import styles from './Walkthrough.module.css'
 
 const exitMs = 200
@@ -15,7 +16,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function placeCard(target: DOMRect, area: DOMRect, width: number, height: number, obstacles: DOMRect[]) {
-  const gap = area.width <= 380 ? 10 : 20
+  const gap = area.width <= 380 ? 7 : 20
   const cx = target.left + target.width / 2
   const cy = target.top + target.height / 2
   const minX = area.left + 12, maxX = area.right - width - 12
@@ -39,6 +40,7 @@ export function AttentionLayer({ scene, ready, hasMap }: { scene: TourScene; rea
   const card = useRef<HTMLDivElement>(null)
   const outline = useRef<HTMLDivElement>(null)
   const leader = useRef<HTMLDivElement>(null)
+  const reflection = useRef<HTMLSpanElement>(null)
   const [shown, setShown] = useState<TourScene | null>(scene.annotation ? scene : null)
   const reduced = useReducedMotion()
 
@@ -48,6 +50,38 @@ export function AttentionLayer({ scene, ready, hasMap }: { scene: TourScene; rea
     if (!shown || reduced) { setShown(next); return }
     const timer = window.setTimeout(() => setShown(next), exitMs)
     return () => clearTimeout(timer)
+  }, [scene, shown, reduced])
+
+  useEffect(() => {
+    const surface = reflection.current
+    const layer = group.current
+    if (!surface || !layer || shown !== scene || reduced) return
+    let timer: number
+    let pulse: Animation | undefined
+    let visible = false
+    const reflect = () => {
+      if (!document.hidden) {
+        pulse = surface.animate(
+          [{ opacity: .18 }, { opacity: .78, offset: .4 }, { opacity: .18 }],
+          {
+            duration: 3600 + Math.random() * 1000,
+            easing: 'ease-in-out',
+          },
+        )
+      }
+      timer = window.setTimeout(reflect, 6000 + Math.random() * 6000)
+    }
+    const sync = () => {
+      const next = layer.dataset.visible === 'true'
+      if (next === visible) return
+      visible = next
+      if (visible) reflect()
+      else { clearTimeout(timer); pulse?.cancel() }
+    }
+    const observer = new MutationObserver(sync)
+    observer.observe(layer, { attributes: true, attributeFilter: ['data-visible'] })
+    sync()
+    return () => { observer.disconnect(); clearTimeout(timer); pulse?.cancel() }
   }, [scene, shown, reduced])
 
   useLayoutEffect(() => {
@@ -127,7 +161,7 @@ export function AttentionLayer({ scene, ready, hasMap }: { scene: TourScene; rea
       ring.dataset.point = String(point)
       line.style.width = Math.hypot(dx, dy) + 'px'
       line.style.transform = `translate3d(${startX - area.left}px,${startY - area.top}px,0) rotate(${Math.atan2(dy, dx)}rad)`
-      layer.dataset.visible = 'true'
+      if (!layer.dataset.visible) layer.dataset.visible = 'true'
     }
     position()
     const timer = window.setInterval(position, 50)
@@ -139,10 +173,11 @@ export function AttentionLayer({ scene, ready, hasMap }: { scene: TourScene; rea
     <div ref={leader} className={styles.annotationLine} />
     <div ref={outline} className={styles.annotationOutline} />
     <div ref={card} className={styles.annotationPosition}>
-      <LiquidGlass className={styles.annotationGlass} strength={.42}>
-        <span className={styles.annotationShine} />
+      <LiquidGlass className={styles.annotationGlass} strength={.25}>
+        <span className={styles.annotationGlow} />
+        <span ref={reflection} className={styles.annotationReflection} />
         <p className={styles.annotationLabel}>{shown.annotation.label}</p>
-        {!shown.subtitle && <p className={styles.annotationText}>{shown.text}</p>}
+        {!shown.subtitle && <p className={styles.annotationText}><NarrationText text={shown.text} /></p>}
       </LiquidGlass>
     </div>
   </div>

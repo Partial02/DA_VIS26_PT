@@ -204,7 +204,7 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
     {/* The overview map folds into a single map button in its corner, and opens from it again. */}
     {mapOpen ? <MiniMapDock bounds={webgl ? mapBounds : null} onClose={() => toggleMap(false)} />
       : !scene?.cinematic && <LiquidGlass className={styles.mapButton}><button data-map-open aria-label="전체 지도 열기" title="전체 지도" aria-controls="miniMapDock" onClick={() => toggleMap(true)}><Icon name="map" size={20} /></button></LiquidGlass>}
-    {tour && <WalkthroughLayers ready={!transitioning} hasMap={webgl} color={catalog.genreById.get('experimental')!.color} />}
+    {tour && <WalkthroughLayers ready={!transitioning} hasMap={webgl} />}
     <div className="srOnly" role="status" aria-live="polite">{!transitioning && (subgenre ? `${genre!.name}, ${subgenre.name}. ${subgenre.trackIds.length}곡. 방문 ${state.visits[subgenre.id] ?? 0}회.` : genre ? `${genre.name}. 방문 ${state.genreVisits[genre.id] ?? 0}회. 세부장르 ${genre.subgenreIds.length}개.` : '전체 음악 지도. 15개 장르, 4961곡.')}</div>
   </main>
 }
