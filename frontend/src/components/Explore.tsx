@@ -94,7 +94,7 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
       const target = scene.scrollTo && body.querySelector<HTMLElement>(`[data-tour-anchor="${scene.scrollTo.anchor}"]`)
       if (target) {
         const top = target.getBoundingClientRect().top - body.getBoundingClientRect().top
-        if (scene.scrollTo?.align !== 'nearest' || top + target.offsetHeight > body.clientHeight) body.scrollTop += top
+        if (scene.scrollTo?.align !== 'nearest' || top < 0 || top + target.offsetHeight > body.clientHeight) body.scrollTop += top
       } else {
         body.scrollTop = 0
       }

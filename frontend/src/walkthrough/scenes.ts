@@ -24,6 +24,7 @@ export interface TourScene {
   highlight?: string
   cameraFocus?: string
   cinematic?: 'opening' | 'overview' | 'recap'
+  figure?: 'dataset' | 'colors'
   cameraSeconds?: number
   subtitleMs?: number
   subtitle?: boolean
@@ -48,9 +49,8 @@ export function makeScenes(catalog: Catalog, markdown: string): TourScene[] {
   const overview = { view: home, dock: false, cinematic: 'overview', cameraSeconds: .35, subtitle: true } as const
   const stages: (Omit<TourScene, 'title' | 'text' | 'annotation'> & { annotation?: Omit<TourAnnotation, 'label'> })[] = [
     { view: home, dock: false, cinematic: 'opening', cameraSeconds: 1.55, subtitle: true },
-    overview,
-    overview,
-    overview,
+    { ...overview, figure: 'dataset' },
+    { ...overview, figure: 'colors' },
     { view: home, dock: false, panel: 'genres', cameraSeconds: .45,
       annotation: { target: { selector: '#exploreTools h2' }, controlSelector: '[data-tour-control="genres"]' } },
     { view: home, dock: true, dockEntrance: true, cameraSeconds: .45,

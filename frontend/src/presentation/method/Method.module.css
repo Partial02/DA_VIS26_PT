@@ -167,3 +167,30 @@
   .audioFlow > li[data-fallback] { margin-left: 16px; }
   .stats { grid-template-columns: 1fr 1fr; }
 }
+
+/* Compact excerpts displayed alongside the live walkthrough map. */
+[data-tour-figure] .panel { background: none; border: 0; box-shadow: none; backdrop-filter: none; padding: 16px 18px; }
+[data-tour-figure] .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); border: 0; border-bottom: 1px solid var(--line); }
+[data-tour-figure] .stats div { padding: 13px 9px; text-align: center; }
+[data-tour-figure] .stats strong { font-size: clamp(23px, 2.3vw, 37px); }
+[data-tour-figure] .barRow { grid-template-columns: minmax(96px, 34%) 1fr 3em; gap: 8px; }
+[data-tour-figure] .barTrack { height: 8px; }
+[data-tour-figure] .colorLayout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 0; }
+[data-tour-figure] .colorLayout .panel { padding: 16px 10px; }
+[data-tour-figure] .swatches { grid-template-columns: 1fr; gap: 1px; }
+[data-tour-figure] .swatches li { display: block; }
+[data-tour-figure] .swatches button { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; padding: 2px 5px; border-radius: 4px; }
+[data-tour-figure] .swatches button[aria-pressed='true'] { background: #bba3e529; color: white; }
+[data-tour-figure] .swatches i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+[data-tour-figure] .labPlot circle[data-active] { stroke: white; stroke-width: 4; }
+[data-tour-figure] .labPlot text { font-size: 13px; }
+.colorReadout { margin: 8px 0; font-size: 13px; line-height: 1.5; color: #e6def3; word-break: keep-all; }
+.colorRipple { fill: none; stroke: #c8b5fa; opacity: 0; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-tour-figure] .barTrack i { transform-origin: left; animation: growBar .7s cubic-bezier(.16,1,.3,1) calc(var(--order) * 38ms) both; }
+  [data-tour-figure] .labPlot circle[fill]:not([fill='none']) { transform-box: fill-box; transform-origin: center; animation: lightStar .7s ease-out calc(var(--order) * 45ms) both; }
+  .colorRipple { animation: impactRipple 1.25s ease-out both; }
+  @keyframes growBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes lightStar { from { opacity: 0; transform: scale(.22); } 60% { filter: drop-shadow(0 0 5px #eee2ff); transform: scale(1.35); } to { opacity: 1; transform: scale(1); } }
+  @keyframes impactRipple { from { opacity: .8; transform: scale(.22); } to { opacity: 0; transform: scale(1.9); } }
+}

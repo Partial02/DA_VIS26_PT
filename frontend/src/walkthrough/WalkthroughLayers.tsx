@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useReducedMotion } from '../state/useReducedMotion'
 import { Icon } from '../components/Icon'
 import { LiquidGlass } from '../components/LiquidGlass'
+import { DatasetFigures } from '../presentation/method/slides'
+import { GenreColorFigures } from '../presentation/method/systemSlides'
 import { AttentionLayer } from './AttentionLayer'
 import { NarrationText } from './NarrationText'
 import { useWalkthrough } from './WalkthroughController'
@@ -64,6 +66,9 @@ export function WalkthroughLayers({ ready, hasMap }: { ready: boolean; hasMap: b
   const { scene, index } = useWalkthrough()!
   const subtitle = tourLayers.narration && scene.subtitle && (!scene.cinematic || ready)
   return <div className={styles.overlay} data-tour-step={index + 1}>
+    {scene.figure && <section key={scene.figure} className={styles.mapFigure} data-tour-figure={scene.figure} aria-label={scene.title} tabIndex={0}>
+      {scene.figure === 'dataset' ? <DatasetFigures /> : <GenreColorFigures interactive />}
+    </section>}
     {tourLayers.attention && <AttentionLayer scene={scene} ready={ready} hasMap={hasMap} />}
     <div className={styles.stage}><div className={styles.caption} data-tour-caption={subtitle ? true : undefined}>
       {subtitle && <NarrationLayer scene={scene} />}

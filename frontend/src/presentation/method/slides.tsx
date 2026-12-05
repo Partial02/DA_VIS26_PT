@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useExperience } from '../../state/ExperienceContext'
 import { SessionGlyph } from '../../components/SessionGlyph'
 import type { Catalog } from '../../domain/catalog'
@@ -56,6 +56,20 @@ export function MethodCover() {
 
 export function DatasetOverview() {
   const { catalog } = useModel()
+  return <Slide title={<>MTG-Jamendo,<br />태그가 달린 {catalog.tracks.length.toLocaleString()}곡</>} lede={<>
+    <p>Jamendo의 CC 라이선스 음원에 장르·세부장르·악기 태그를 붙인 <strong>MTG-Jamendo</strong> 데이터셋을 정리한 CSV 한 장이 출발점입니다.</p>
+    <ul>
+      <li>곡마다 <b>대장르 1개</b>, <b>세부장르 여러 개</b>, <b>악기 여러 개</b></li>
+      <li><code>TRACK_ID</code>로 Jamendo에서 실제 음원을 불러와 재생</li>
+      <li>BPM·음량 같은 <b>오디오 특징은 쓰지 않고</b> 태그만 사용</li>
+    </ul>
+  </>}>
+    <DatasetFigures />
+  </Slide>
+}
+
+export function DatasetFigures() {
+  const { catalog } = useModel()
   const instruments = useMemo(() => new Set(catalog.tracks.flatMap(track => track.instruments)).size, [catalog])
   const genres = [...catalog.genres].sort((a, b) => b.trackIds.length - a.trackIds.length)
   const max = genres[0].trackIds.length
@@ -65,24 +79,17 @@ export function DatasetOverview() {
     [String(catalog.subgenres.length), '세부장르'],
     [String(instruments), '악기 태그'],
   ]
-  return <Slide title={<>MTG-Jamendo,<br />태그가 달린 {catalog.tracks.length.toLocaleString()}곡</>} lede={<>
-    <p>Jamendo의 CC 라이선스 음원에 장르·세부장르·악기 태그를 붙인 <strong>MTG-Jamendo</strong> 데이터셋을 정리한 CSV 한 장이 출발점입니다.</p>
-    <ul>
-      <li>곡마다 <b>대장르 1개</b>, <b>세부장르 여러 개</b>, <b>악기 여러 개</b></li>
-      <li><code>TRACK_ID</code>로 Jamendo에서 실제 음원을 불러와 재생</li>
-      <li>BPM·음량 같은 <b>오디오 특징은 쓰지 않고</b> 태그만 사용</li>
-    </ul>
-  </>}>
+  return <>
     <div className={styles.stats}>{stats.map(([value, label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>
     <figure className={styles.panel}>
       <figcaption>대장르별 곡 수</figcaption>
-      <div className={styles.bars} role="list">{genres.map(genre => <div key={genre.id} role="listitem" className={styles.barRow} title={`${genre.name}: ${genre.trackIds.length}곡, 세부장르 ${genre.subgenreIds.length}개`}>
+      <div className={styles.bars} role="list">{genres.map((genre, i) => <div key={genre.id} style={{ '--order': i } as CSSProperties} role="listitem" className={styles.barRow} title={`${genre.name}: ${genre.trackIds.length}곡, 세부장르 ${genre.subgenreIds.length}개`}>
         <span className={styles.barLabel}>{genre.name}</span>
         <span className={styles.barTrack}><i style={{ width: `${genre.trackIds.length / max * 100}%`, background: genre.color }} /></span>
         <span className={styles.barValue}>{genre.trackIds.length}</span>
       </div>)}</div>
     </figure>
-  </Slide>
+  </>
 }
 
 export function DatasetSessions() {
