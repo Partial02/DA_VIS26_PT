@@ -64,12 +64,30 @@ test('tour targets exist in the live map, playlist and picker', () => {
   }
 })
 
+test('the three overviews use map subtitles immediately after the opening', () => {
+  const [opening, data, sessions, formula, genres] = scenes
+  assert.equal(opening.cinematic, 'opening')
+  assert.match(data.text, /4,961곡.*\n.*대장르 15개.*세부장르 146개.*\n.*TRACK_ID.*Jamendo API/)
+  assert.match(sessions.text, /악기 태그 \*\*125개.*16개 세션.*\n.*장르 × 세션.*\n.*세부장르 146개/)
+  assert.match(formula.text, /\(0\.86·core \+ 0\.14·size\) × focus × explore/)
+  assert.match(formula.text, /match.*typical.*length/)
+  for (const scene of [data, sessions, formula]) {
+    assert.equal(scene.view.level, 'universe')
+    assert.equal(scene.cinematic, 'overview')
+    assert.ok(scene.subtitle)
+    assert.ok(!scene.dock && !scene.panel && !scene.annotation)
+  }
+  assert.equal(genres.panel, 'genres')
+})
+
 test('the walkthrough uses edited Markdown headings, labels and text', () => {
   const edited = script.replace(/^## 01 [\s\S]*?(?=^## 02 )/m,
     '## 01 음악 지도\n\n**{{trackCount}}곡**을 표시합니다.\n별 하나는 한 곡입니다.\n\n')
-    .replace(/^## 02 [\s\S]*?(?=^## 03 )/m,
-      '## 02 악기 실험\n\n> 악기 라벨\n\n**구슬 크기**는 사용 비율을 나타냅니다.\n\n')
-  const [opening, instruments] = makeScenes(catalog, edited)
+    .replace(/^## 05 [\s\S]*?(?=^## 06 )/m,
+      '## 05 악기 실험\n\n> 악기 라벨\n\n**구슬 크기**는 사용 비율을 나타냅니다.\n\n')
+  const editedScenes = makeScenes(catalog, edited)
+  const opening = editedScenes[0]
+  const instruments = editedScenes[4]
   assert.equal(opening.text, '**4,961곡**을 표시합니다.\n별 하나는 한 곡입니다.')
   assert.equal(instruments.title, '악기 실험')
   assert.equal(instruments.annotation?.label, '악기 라벨')
@@ -92,13 +110,11 @@ test('reversing and interrupting tour flights restores the same trail without af
 })
 
 test('the tour introduces visit history at the end and carries it into the map recap', () => {
-  assert.equal(scenes[0].cinematic, 'opening')
-  assert.equal(scenes[1].panel, 'genres')
   assert.deepEqual(scenes.filter(scene => scene.map), [scenes[nextIndex]])
-  assert.equal(scenes.findIndex(scene => scene.dock), 2)
-  assert.ok(scenes[2].dockEntrance)
-  assert.equal(scenes[1].annotation?.controlSelector, '[data-tour-control="genres"]')
-  assert.equal(scenes[2].annotation?.controlSelector, '[aria-controls="recommendationDock"]')
+  assert.equal(scenes.findIndex(scene => scene.dock), 5)
+  assert.ok(scenes[5].dockEntrance)
+  assert.equal(scenes[4].annotation?.controlSelector, '[data-tour-control="genres"]')
+  assert.equal(scenes[5].annotation?.controlSelector, '[aria-controls="recommendationDock"]')
   assert.equal(scenes.findIndex(scene => scene.panel === 'visits'), scenes.length - 2)
   assert.equal(scenes.at(-2)?.annotation?.controlSelector, '[data-tour-control="visits"]')
   const closing = scenes.at(-1)!

@@ -23,7 +23,7 @@ export interface TourScene {
   picker?: boolean
   highlight?: string
   cameraFocus?: string
-  cinematic?: 'opening' | 'recap'
+  cinematic?: 'opening' | 'overview' | 'recap'
   cameraSeconds?: number
   subtitleMs?: number
   subtitle?: boolean
@@ -41,11 +41,16 @@ export function makeScenes(catalog: Catalog, markdown: string): TourScene[] {
   const system = (name: string): Destination => ({ level: 'system', genreId, subgenreId: genreId + '--' + name })
   const noise = 'experimental--noise'
   const avantGarde = 'experimental--avant-garde'
-  const cell = catalog.categories!.model.categories.findIndex(item => item.key === 'experimental_synth')
-  const drums = catalog.categories!.model.categories.findIndex(item => item.key === 'experimental_drums')
+  const model = catalog.categories!.model
+  const cell = model.categories.findIndex(item => item.key === 'experimental_synth')
+  const drums = model.categories.findIndex(item => item.key === 'experimental_drums')
   const [{ track }] = scoredPlaylist(catalog, noise, [cell])
+  const overview = { view: home, dock: false, cinematic: 'overview', cameraSeconds: .35, subtitle: true } as const
   const stages: (Omit<TourScene, 'title' | 'text' | 'annotation'> & { annotation?: Omit<TourAnnotation, 'label'> })[] = [
     { view: home, dock: false, cinematic: 'opening', cameraSeconds: 1.55, subtitle: true },
+    overview,
+    overview,
+    overview,
     { view: home, dock: false, panel: 'genres', cameraSeconds: .45,
       annotation: { target: { selector: '#exploreTools h2' }, controlSelector: '[data-tour-control="genres"]' } },
     { view: home, dock: true, dockEntrance: true, cameraSeconds: .45,
@@ -73,6 +78,7 @@ export function makeScenes(catalog: Catalog, markdown: string): TourScene[] {
       annotation: { target: { selector: '[data-genre-id="experimental"]' }, controlSelector: '[data-tour-control="visits"]' } },
     { view: home, dock: false, panel: 'visits', cinematic: 'recap', cameraSeconds: .85, subtitle: true },
   ]
+  const instrumentCount = new Set(model.categories.flatMap(item => item.instruments)).size
   const copy = new Map<number, { title: string; text: string; label?: string }>()
   for (const section of markdown.split(/^## /m).slice(1)) {
     const [heading, ...body] = section.trim().split(/\r?\n/)
@@ -82,6 +88,10 @@ export function makeScenes(catalog: Catalog, markdown: string): TourScene[] {
     const label = first?.startsWith('> ') ? first.slice(2).trim() : undefined
     const text = (label ? rest : [first, ...rest]).join('\n').trim()
       .replaceAll('{{trackCount}}', catalog.tracks.length.toLocaleString('ko-KR'))
+      .replaceAll('{{genreCount}}', String(catalog.genres.length))
+      .replaceAll('{{subgenreCount}}', String(catalog.subgenres.length))
+      .replaceAll('{{instrumentCount}}', String(instrumentCount))
+      .replaceAll('{{sessionCount}}', String(model.sessions.length))
     copy.set(Number(match[1]), { title: match[2].trim(), text, label })
   }
   return stages.map(({ annotation, ...stage }, index) => {
@@ -97,7 +107,8 @@ export function prepareScenes(scenes: TourScene[]): ExperienceState[] {
   let previous = initialState
   return scenes.map(scene => {
     const entered = experienceReducer(previous, { type: 'navigate', destination: scene.view })
-    const arrivedTransition = scene.cinematic ? entered.transition - 1 : entered.arrivedTransition
+    const waitsForCamera = scene.cinematic === 'opening' || scene.cinematic === 'recap'
+    const arrivedTransition = waitsForCamera ? entered.transition - 1 : entered.arrivedTransition
     const state = { ...entered, arrivedTransition, selectedTrackId: scene.track ?? null, selection: scene.cell === undefined ? [] : [scene.cell],
       pickedGenres: scene.pickedGenre ? [scene.pickedGenre] : [] }
     previous = experienceReducer(state, { type: 'arrive', transition: state.transition })
