@@ -5,7 +5,7 @@ import { indexCatalog, scoredPlaylist } from '../src/domain/catalog.ts'
 import { rankRecommendations, topGenreDestinations } from '../src/domain/recommendations.ts'
 import { experienceReducer, initialState } from '../src/state/reducer.ts'
 import { cueScene, makeScenes, prepareScenes } from '../src/walkthrough/scenes.ts'
-import { visitedRevealOrder } from '../src/walkthrough/visitedReveal.ts'
+import { visitedReveal } from '../src/walkthrough/visitedReveal.ts'
 
 const load = (name: string) => JSON.parse(readFileSync(new URL('../public/data/' + name, import.meta.url), 'utf8'))
 const catalog = indexCatalog(load('music-catalog.json'), load('category-model.json'))
@@ -33,8 +33,9 @@ test('the top track is the live playback target before the next recommendations'
   const [first, playback, suggestions, filter] = prepared.slice(noiseIndex, nextIndex)
   const playlist = scoredPlaylist(catalog, noise, first.selection)
   const trackId = playlist[0].track.id
-  assert.equal(first.selectedTrackId, trackId)
+  assert.equal(first.selectedTrackId, null)
   assert.equal(playback.selectedTrackId, trackId)
+  assert.deepEqual(scenes.filter(scene => scene.playTrack), [scenes[noiseIndex + 1]])
   assert.deepEqual(scenes[noiseIndex + 1].annotation?.target, { selector: `[data-track-id="${trackId}"]` })
   assert.deepEqual(suggestions.view, first.view)
   assert.equal(suggestions.selectedTrackId, trackId)
@@ -90,18 +91,19 @@ test('reversing and interrupting tour flights restores the same trail without af
   assert.deepEqual(initialState.history, [])
 })
 
-test('the intro tours the tools before opening the recommendation dock, and the recap returns to the map', () => {
+test('the tour introduces visit history at the end and carries it into the map recap', () => {
   assert.equal(scenes[0].cinematic, 'opening')
   assert.equal(scenes[1].panel, 'genres')
-  assert.equal(scenes[2].panel, 'visits')
-  assert.equal(scenes[3].map, true)
-  assert.equal(scenes.findIndex(scene => scene.dock), 4)
-  assert.ok(scenes[4].dockEntrance)
+  assert.deepEqual(scenes.filter(scene => scene.map), [scenes[nextIndex]])
+  assert.equal(scenes.findIndex(scene => scene.dock), 2)
+  assert.ok(scenes[2].dockEntrance)
   assert.equal(scenes[1].annotation?.controlSelector, '[data-tour-control="genres"]')
-  assert.equal(scenes[2].annotation?.controlSelector, '[data-tour-control="visits"]')
-  assert.equal(scenes[4].annotation?.controlSelector, '[aria-controls="recommendationDock"]')
+  assert.equal(scenes[2].annotation?.controlSelector, '[aria-controls="recommendationDock"]')
+  assert.equal(scenes.findIndex(scene => scene.panel === 'visits'), scenes.length - 2)
+  assert.equal(scenes.at(-2)?.annotation?.controlSelector, '[data-tour-control="visits"]')
   const closing = scenes.at(-1)!
   assert.equal(closing.cinematic, 'recap')
+  assert.equal(closing.panel, 'visits')
   assert.equal(closing.view.level, 'universe')
   assert.equal(closing.dock, false)
   for (const state of [prepared[0], prepared.at(-1)!]) {
@@ -111,13 +113,15 @@ test('the intro tours the tools before opening the recommendation dock, and the 
 
 test('the recap gives visited subgenres separate cues and leaves unvisited tracks dim', () => {
   const regions = ['experimental', 'experimental--noise', 'experimental--avant-garde']
-  const orders = visitedRevealOrder(catalog, regions)
+  const reveal = visitedReveal(catalog, regions)
+  const { orders } = reveal
   const sequence = new Set(orders)
   // Noise and Avant-Garde account for every track in this parent genre.
   assert.deepEqual(sequence, new Set([-1, 0, 1]))
+  assert.deepEqual(reveal.regions.map(region => region.id), regions.slice(1))
   for (const [index, track] of catalog.tracks.entries()) {
     const subgenre = regions.findIndex(id => track.subgenreIds.includes(id))
     assert.equal(orders[index], subgenre - 1 < 0 ? -1 : subgenre - 1)
   }
-  assert.ok(visitedRevealOrder(catalog, []).every(order => order === -1))
+  assert.ok(visitedReveal(catalog, []).orders.every(order => order === -1))
 })

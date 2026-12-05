@@ -242,7 +242,7 @@
 .rightDock:global(.liquidGlass) { background: #0c0a16a6; box-shadow: inset 0 1px 0 #ffffff14, 0 12px 32px #0005; }
 .rightDock:global(.liquidGlass)::before { opacity: .55; }
 @media (min-width: 901px) {
-  .explorer:not([data-tour]) .rightDock:has(> .rightDockBody[data-picking='true']) { bottom: auto; max-height: calc(100% - 74px); }
+  .rightDock:has(> .rightDockBody[data-picking='true']) { bottom: auto; max-height: calc(100% - 74px); }
 }
 .explorer[data-traveling='true'][data-system='true'] .rightDock { pointer-events: none; }
 .rightDockHeader { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; padding: 8px 12px 8px 16px; border-bottom: 1px solid #ffffff13; }
@@ -405,6 +405,13 @@
 .explorer[data-tour-cinematic] .leftTools { display: none; }
 .explorer[data-tour-cinematic] [data-tour-camera] { left: 0; }
 .explorer[data-tour-cinematic='recap'] { background: var(--void); }
+.utilityPanel[data-recap-exit] { animation: recapPanelOut .48s 1.12s var(--ease) both; }
+@keyframes recapPanelOut { to { opacity: 0; visibility: hidden; transform: translateX(-44px); } }
+@media (prefers-reduced-motion: reduce) { .utilityPanel[data-recap-exit] { animation: none; visibility: hidden; } }
+@media (max-width: 600px) {
+  .explorer[data-tour-cinematic='recap'] .utilityPanel[inert] { top: 72px; left: 12px; width: calc(100% - 24px); }
+  .explorer[data-tour-cinematic='recap'] .utilityPanel[inert] .visitOverview { display: none; }
+}
 .rightDock[data-tour-dock-entrance] { --dock-entrance-x: 42px; --dock-entrance-y: 0px; animation: walkthroughDockIn .48s var(--ease) both; }
 @keyframes walkthroughDockIn { from { opacity: 0; transform: translate(var(--dock-entrance-x), var(--dock-entrance-y)); } }
 @media (max-width: 900px) {

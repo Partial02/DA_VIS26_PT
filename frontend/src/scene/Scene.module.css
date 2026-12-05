@@ -2,6 +2,8 @@
 .viewport:focus-visible { border-radius: 0; outline: 1px solid #a999dc66; outline-offset: -12px; }
 .viewport canvas { cursor: grab; }
 .tourPoint { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }
+.recapTraces { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 18; pointer-events: none; }
+.recapTraces path { fill: none; opacity: 0; stroke: #74b4ff; stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 1; filter: drop-shadow(0 0 4px #b9ddff); }
 .labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .labels > button { position: absolute; left: 0; top: 0; pointer-events: auto; visibility: hidden; }
 .labelLines { position: absolute; inset: 0; width: 100%; height: 100%; stroke: #b8a9d5; stroke-width: .5; }

@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, useReducer } from 'react'
 import type { ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { ExperienceContext, useExperience } from '../state/ExperienceContext'
 import { experienceReducer, initialState } from '../state/reducer'
 import type { Action, ExperienceState } from '../state/reducer'
@@ -26,7 +27,9 @@ function reduceSession(session: Session, action: Cue | Action): Session {
   if (action.type === 'load') return startSession(action.prepared)
   if (action.type === 'cue') {
     const experience = cueScene(session.prepared[action.index], session.experience.transition + 1)
-    return { ...session, index: action.index, experience, visitedRegions: action.restart ? [] : session.visitedRegions }
+    // The scripted visits count even when the presenter advances before the camera lands.
+    const visitedRegions = action.restart ? [] : [...new Set([...session.visitedRegions, ...experience.history])]
+    return { ...session, index: action.index, experience, visitedRegions }
   }
   const experience = experienceReducer(session.experience, action)
   if (experience === session.experience) return session
@@ -46,7 +49,14 @@ export function WalkthroughController({ children, active }: { children: ReactNod
   if (session.prepared !== prepared) dispatch({ type: 'load', prepared })
   const tour = useMemo(() => active ? ({
     index: session.index, count: scenes.length, scene: scenes[session.index], visitedRegions: session.visitedRegions,
-    go: (index: number, restart?: boolean) => dispatch({ type: 'cue', index, restart }),
+    go: (index: number, restart?: boolean) => {
+      const cue = () => dispatch({ type: 'cue', index, restart })
+      const { playTrack, track } = scenes[index]
+      if (!playTrack || !track) { cue(); return }
+      // Mount the new playlist before clicking its row within the navigation gesture.
+      flushSync(cue)
+      document.querySelector<HTMLButtonElement>(`[data-tour] #recommendationDock [data-track-id="${CSS.escape(track)}"]`)?.click()
+    },
   }) : null, [active, session.index, session.visitedRegions, scenes])
   return <TourContext.Provider value={tour}>
     <ExperienceContext.Provider value={active ? { catalog, state: session.experience, dispatch } : free}>{children}</ExperienceContext.Provider>

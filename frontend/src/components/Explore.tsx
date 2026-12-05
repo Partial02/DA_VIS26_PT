@@ -58,6 +58,7 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
   const genre = view.level !== 'universe' ? catalog.genreById.get(view.genreId)! : null
   const subgenre = view.level === 'system' ? catalog.subgenreById.get(view.subgenreId)! : null
   const transitioning = state.transition !== state.arrivedTransition
+  const recapPanel = scene?.cinematic === 'recap' && webgl
   const [headingView, setHeadingView] = useState(view)
   const headingGenre = headingView.level !== 'universe' ? catalog.genreById.get(headingView.genreId)! : null
   const headingSubgenre = headingView.level === 'system' ? catalog.subgenreById.get(headingView.subgenreId)! : null
@@ -84,7 +85,6 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
     setMapOpen(scene.map ?? false)
     setActivePanel(scene.panel ?? null)
     setPicking(scene.picker ?? false)
-    setDockWidth(440)
   }, [scene])
   useLayoutEffect(() => {
     if (!scene || !dockOpen) return
@@ -161,6 +161,7 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
     </LiquidGlass>
     </div>
     {activeTool && <LiquidGlass as="section" id="exploreTools" className={styles.utilityPanel} aria-label={activeTool.label}
+      inert={recapPanel} data-recap-exit={recapPanel && !transitioning || undefined}
       onKeyDown={event => { if (event.key === 'Escape' && !(event.target as Element).closest('dialog')) { event.stopPropagation(); closePanel() } }}>
       <div className={styles.utilityPanelHeader}>
         <h2 className={styles.panelTitle}><Icon name={activeTool.icon} size={14} />{activeTool.label}</h2>

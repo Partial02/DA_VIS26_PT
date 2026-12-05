@@ -6,6 +6,7 @@ import { OrbitControls } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { cameraFootprint, frameSpace, spaceFlight, spacePosition } from './space'
 import type { TourScene } from '../walkthrough/scenes'
+import { visitedReveal } from '../walkthrough/visitedReveal'
 import type { Position, SpacePosition } from '../domain/catalog'
 import gsap from 'gsap'
 import { formatDuration } from '../domain/catalog'
@@ -262,6 +263,9 @@ export default function Scene({ reduced, onUnavailable, onBoundsChange, zoomRef,
   const { catalog, state, dispatch } = useExperience()
   const viewport = useRef<HTMLDivElement>(null)
   const annotationAnchor = useRef<HTMLSpanElement>(null)
+  const recapTraces = useRef<SVGSVGElement>(null)
+  const isRecap = tourScene?.cinematic === 'recap'
+  const recap = useMemo(() => isRecap ? visitedReveal(catalog, visitedRegions ?? []) : undefined, [isRecap, catalog, visitedRegions])
   const start = useRef<[number, number] | null>(null)
   const suppressUntil = useRef(0)
   const controls = useRef<NavigationControls | null>(null)
@@ -362,15 +366,18 @@ export default function Scene({ reduced, onUnavailable, onBoundsChange, zoomRef,
         gl={{ alpha: true, antialias: false, powerPreference: 'high-performance' }}
         fallback={<span className="srOnly">3D 지도 대신 장르 목록에서 탐색해 주세요.</span>}>
         <Suspense fallback={null}>
-          <CameraRig tourScene={tourScene} bookmark={bookmark} reduced={reduced} paused={traveling || hovered !== null} controls={controls} flight={flight} onSceneArrival={setSceneView} onTravelChange={setTraveling} onBoundsChange={onBoundsChange} />
-          <ParticleField view={state.view} reduced={reduced} opening={tourScene?.cinematic === 'opening'} recap={tourScene?.cinematic === 'recap' ? visitedRegions : undefined} flight={flight} suppressed={suppressed} highlighted={hovered} onHover={highlight} />
-          {tourScene?.cinematic !== 'recap' && (tourScene?.cinematic !== 'opening' || !traveling) &&
+          <CameraRig tourScene={tourScene} bookmark={bookmark} reduced={reduced} paused={isRecap || traveling || hovered !== null} controls={controls} flight={flight} onSceneArrival={setSceneView} onTravelChange={setTraveling} onBoundsChange={onBoundsChange} />
+          <ParticleField view={state.view} reduced={reduced} opening={tourScene?.cinematic === 'opening'} recap={recap} recapTraces={recapTraces} flight={flight} suppressed={suppressed} highlighted={hovered} onHover={highlight} />
+          {!isRecap && (tourScene?.cinematic !== 'opening' || !traveling) &&
             <ConstellationLinks view={sceneView} highlighted={sceneView.level === 'universe' ? hovered : null} />}
           {!traveling && <MusicSystem view={sceneView} reduced={reduced} suppressed={suppressed} hovered={starHover} onHover={setStarHover} />}
           <LabelProjection labels={labels} elements={elements} lines={lines} container={labelsContainer} flight={flight} onUnavailable={onUnavailable} onReady={() => setReady(true)} annotationPosition={annotationPosition} annotationAnchor={annotationAnchor} />
         </Suspense>
       </Canvas>
     </CanvasBoundary>
+    {!reduced && Boolean(recap?.regions.length) && <svg ref={recapTraces} className={styles.recapTraces} aria-hidden="true">
+      {recap?.regions.map(region => <path key={region.id} data-recap-trace={region.id} pathLength={1} />)}
+    </svg>}
     {annotationPosition && <span key={spaceId} ref={annotationAnchor} data-tour-space={spaceId} className={styles.tourPoint} aria-hidden="true" />}
     {!ready && <div className={styles.loadingStars} role="status"><i />GATHERING THE STARS</div>}
     <div ref={labelsContainer} className={styles.labels} style={{ opacity: 0 }}><svg className={styles.labelLines} aria-hidden="true">{labels.filter(l => !l.track).map(label => <line key={label.id} data-highlighted={hovered === label.id} ref={element => { if (element) lines.current.set(label.id, element); else lines.current.delete(label.id) }} />)}</svg>{labels.map(label => <button key={label.id}

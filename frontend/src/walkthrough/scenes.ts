@@ -31,6 +31,7 @@ export interface TourScene {
   pickedGenre?: string
   cell?: number
   track?: string
+  playTrack?: boolean
   scrollTo?: { anchor: string; align?: 'nearest' }
 }
 
@@ -47,10 +48,6 @@ export function makeScenes(catalog: Catalog, markdown: string): TourScene[] {
     { view: home, dock: false, cinematic: 'opening', cameraSeconds: 1.55, subtitle: true },
     { view: home, dock: false, panel: 'genres', cameraSeconds: .45,
       annotation: { target: { selector: '#exploreTools h2' }, controlSelector: '[data-tour-control="genres"]' } },
-    { view: home, dock: false, panel: 'visits', cameraSeconds: .45,
-      annotation: { target: { selector: '#exploreTools [role="img"]' }, controlSelector: '[data-tour-control="visits"]' } },
-    { view: home, dock: false, map: true, cameraSeconds: .45,
-      annotation: { target: { selector: '#miniMapTitle' } } },
     { view: home, dock: true, dockEntrance: true, cameraSeconds: .45,
       annotation: { target: { selector: '#recommendationDock h2' }, controlSelector: '[aria-controls="recommendationDock"]' } },
     { view: home, dock: true, pickedGenre: genreId, scrollTo: { anchor: 'orbs', align: 'nearest' },
@@ -61,9 +58,9 @@ export function makeScenes(catalog: Catalog, markdown: string): TourScene[] {
       annotation: { target: { selector: `[data-subgenre-pick="${noise}"]` } } },
     { view: home, dock: true, pickedGenre: genreId, cell, highlight: genreId, cameraFocus: genreId, subtitle: true,
       scrollTo: { anchor: 'top-subgenre-pick', align: 'nearest' }, annotation: { target: { spaceId: genreId } } },
-    { view: system('noise'), dock: true, cell, track: track.id, cameraFocus: track.id,
+    { view: system('noise'), dock: true, cell, cameraFocus: track.id,
       annotation: { target: { selector: '[data-tour-anchor="track-list"]' } } },
-    { view: system('noise'), dock: true, cell, track: track.id, cameraFocus: track.id, cameraSeconds: .35,
+    { view: system('noise'), dock: true, cell, track: track.id, playTrack: true, cameraFocus: track.id, cameraSeconds: .35,
       annotation: { target: { selector: `[data-track-id="${track.id}"]` } } },
     { view: system('noise'), dock: true, cell, track: track.id, cameraFocus: track.id, cameraSeconds: .35, scrollTo: { anchor: 'recommendations' },
       annotation: { target: { selector: '[data-pick-entry]' } } },
@@ -73,8 +70,8 @@ export function makeScenes(catalog: Catalog, markdown: string): TourScene[] {
     { view: system('avant-garde'), dock: true, map: true, cell: drums,
       annotation: { target: { selector: '[data-tour-anchor="map-trail"]' } } },
     { view: home, dock: false, panel: 'visits',
-      annotation: { target: { selector: '[data-genre-id="experimental"]' } } },
-    { view: home, dock: false, cinematic: 'recap', cameraSeconds: .85, subtitle: true },
+      annotation: { target: { selector: '[data-genre-id="experimental"]' }, controlSelector: '[data-tour-control="visits"]' } },
+    { view: home, dock: false, panel: 'visits', cinematic: 'recap', cameraSeconds: .85, subtitle: true },
   ]
   const copy = new Map<number, { title: string; text: string; label?: string }>()
   for (const section of markdown.split(/^## /m).slice(1)) {
