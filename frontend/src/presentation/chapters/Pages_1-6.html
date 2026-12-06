@@ -9,7 +9,7 @@
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+KR:wght@300;400;500;600;700&family=Instrument+Sans:wght@400&display=swap">
 <style>
 
   :root {
@@ -6686,12 +6686,50 @@ addEventListener('keydown',event=>{
   };
 })();
 </script>
+<script>(() => {
+  // Page number under the sources, as in the Part 2 walkthrough: the page whose anchor the scroll has passed halfway to.
+  const total=6;
+  const marks={scroll:['#market-position','#catalog-position','#distribution-position','#recommendation-position','#page6'],
+    still:['#markets','#catalog-scene','#hex-overview','#recommendations','#page6']};
+  const progress=document.createElement('p');
+  progress.className='part-progress';
+  progress.setAttribute('aria-hidden','true');
+  progress.innerHTML='<span class="part-progress-label">Part 1</span><span class="part-progress-pages"></span>';
+  document.body.append(progress);
+  const pages=progress.lastChild;
+  const sync=()=>{
+    const anchors=marks[story.staticMode?'still':'scroll'].map(selector=>document.querySelector(selector));
+    const tops=[0,...anchors.map(anchor=>anchor?anchor.getBoundingClientRect().top+scrollY:Infinity)];
+    let page=1;
+    for(let i=1;i<tops.length;i++)if(scrollY>=(tops[i-1]+tops[i])/2)page=i+1;
+    const text=String(page).padStart(2,'0')+' / '+String(total).padStart(2,'0');
+    if(pages.textContent!==text)pages.textContent=text;
+  };
+  addEventListener('scroll',sync,{passive:true});
+  addEventListener('resize',sync);
+  sync();
+})();</script>
 <style id="michroma-fit">
 /* Unbounded is far wider than Helvetica Neue: smaller titles, looser tracking so letters do not touch */
 #revenue-story :is(#headline,#market-title,#catalog-title,#hex-title,#chapter-title),
 #revenue-story #static-chapter-title,
 #revenue-story .tunnel-discovery #chapter-title,
 #page6 h1{font-size:clamp(30px,4.3vw,70px)!important;letter-spacing:-.03em!important;line-height:1.04!important}
+/* Page number in the bottom-right corner, in the Part 2 walkthrough's type; the sources sit just above it */
+.part-progress{position:fixed;right:var(--gutter);bottom:18px;z-index:9;display:grid;justify-items:end;gap:4px;margin:0;line-height:1;white-space:nowrap;pointer-events:none;font-family:"Instrument Sans","Noto Sans KR",sans-serif;font-weight:400;font-variant-numeric:tabular-nums;color:#8f8b9f}
+.part-progress-label{font-size:10px;letter-spacing:.15em;text-transform:uppercase}
+.part-progress-pages{font-size:12px;letter-spacing:1px}
+/* Lift the bottom row (footers, year controls, sources) by the page number's height so the number fits underneath.
+   Phones keep their own compact layout without the number. */
+@media(min-width:701px){
+.scene-source,.page6-corner{bottom:58px!important}
+.hero-footer,.market-footer{padding-bottom:calc(clamp(26px,5vh,56px) + 30px)!important}
+.timeline{bottom:calc(clamp(26px,5vh,55px) + 30px)!important}
+.scroll-hint{bottom:calc(clamp(29px,5.6vh,62px) + 30px)!important}
+.view-angle{bottom:calc(clamp(28px,5.6vh,62px) + 30px)!important}
+#hex-overview footer{bottom:calc(clamp(22px,4.8vh,48px) + 30px)!important}
+}
+@media(max-width:700px){.part-progress{display:none}}
 /* Korean in Noto Sans KR to match Parts 2 and 3; the mint labels and links keep the system Korean font */
 .motion-toggle,.story-next,.market-compare-toggle>span,.metric-heading>span:first-child,.value>span,.chapter-link{font-family:Unbounded,"Apple SD Gothic Neo","Malgun Gothic",sans-serif!important}
 .revenue-stream-detail,.market-direct{font-family:"JetBrains Mono","Apple SD Gothic Neo","Malgun Gothic",monospace!important}
