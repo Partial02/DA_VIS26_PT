@@ -13,7 +13,7 @@ import { formatDuration } from '../domain/catalog'
 import { useExperience } from '../state/ExperienceContext'
 import type { Destination } from '../state/reducer'
 import { journeyMotion } from '../state/motion'
-import { ConstellationLinks, ParticleField } from './ParticleField'
+import { ParticleField } from './ParticleField'
 import { starHitRadius } from './hover'
 import { MusicSystem } from './MusicSystem'
 import styles from './Scene.module.css'
@@ -389,8 +389,6 @@ export default function Scene({ reduced, onUnavailable, onBoundsChange, zoomRef,
         <Suspense fallback={null}>
           <CameraRig tourScene={tourScene} entryFrom={entryFrom} bookmark={bookmark} reduced={reduced} paused={isRecap || traveling || hovered !== null} controls={controls} flight={flight} onViewChange={setSceneView} onTravelChange={setTraveling} onBoundsChange={onBoundsChange} />
           <ParticleField showSurroundings={transferring && !reduced} view={entryView ? sceneView : state.view} reduced={reduced} opening={tourScene?.cinematic === 'opening'} recap={recap} recapTraces={recapTraces} flight={flight} suppressed={suppressed} highlighted={hovered} onHover={highlight} />
-          {!isRecap && (tourScene?.cinematic !== 'opening' || !traveling) &&
-            <ConstellationLinks view={sceneView} highlighted={sceneView.level === 'universe' ? hovered : null} />}
           {(!traveling || entryView && sceneView.level === 'system') && <MusicSystem view={sceneView} reduced={reduced} suppressed={suppressed} hovered={starHover} onHover={setStarHover} />}
           <LabelProjection labels={labels} elements={elements} lines={lines} container={labelsContainer} flight={flight} onUnavailable={onUnavailable} onReady={() => setReady(true)} annotationPosition={annotationPosition} annotationAnchor={annotationAnchor} />
         </Suspense>

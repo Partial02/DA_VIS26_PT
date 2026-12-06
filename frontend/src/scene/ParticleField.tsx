@@ -240,28 +240,3 @@ export function ParticleField({ view, showSurroundings, reduced, suppressed, hig
       uniforms={uniforms} vertexShader={fieldVertexShader} fragmentShader={fieldFragmentShader} />
   </points>
 }
-
-export function ConstellationLinks({ view, highlighted }: { view: Destination; highlighted: string | null }) {
-  const { catalog } = useExperience()
-  const geometry = useMemo(() => {
-    const result = new BufferGeometry()
-    const positions: number[] = [], colors: number[] = []
-    for (const [left, right] of catalog.links) {
-      const pair = [catalog.trackById.get(left)!, catalog.trackById.get(right)!]
-      const genreId = view.level === 'universe' ? null : view.genreId
-      if (genreId && !pair.some(track => track.genreId === genreId)) continue
-      for (const track of pair) {
-        positions.push(...track.position)
-        const color = new Color('#c1c9d8').lerp(new Color(catalog.genreById.get(track.genreId)!.color), .2)
-        colors.push(color.r, color.g, color.b)
-      }
-    }
-    result.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3))
-    result.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3))
-    return result
-  }, [catalog, view])
-  useEffect(() => () => geometry.dispose(), [geometry])
-  return <lineSegments geometry={geometry} raycast={() => {}}>
-    <lineBasicMaterial vertexColors transparent opacity={highlighted ? .25 : .19} depthWrite={false} />
-  </lineSegments>
-}
