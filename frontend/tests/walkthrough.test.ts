@@ -30,21 +30,24 @@ test('the tour enters from the recommendation dock and shows the map as an alter
 })
 
 test('the top track is the live playback target before the next recommendations', () => {
-  const [first, playback, suggestions, filter] = prepared.slice(noiseIndex, nextIndex)
-  const playlist = scoredPlaylist(catalog, noise, first.selection)
+  const [playback, scoring, suggestions, filter] = prepared.slice(noiseIndex, nextIndex)
+  const playlist = scoredPlaylist(catalog, noise, playback.selection)
   const trackId = playlist[0].track.id
-  assert.equal(first.selectedTrackId, null)
+  assert.notEqual(playback.arrivedTransition, playback.transition)
+  assert.ok(scenes[noiseIndex].dock && !scenes[noiseIndex].figure)
   assert.equal(playback.selectedTrackId, trackId)
-  assert.deepEqual(scenes.filter(scene => scene.playTrack), [scenes[noiseIndex + 1]])
-  assert.deepEqual(scenes[noiseIndex + 1].annotation?.target, { selector: `[data-track-id="${trackId}"]` })
-  assert.deepEqual(suggestions.view, first.view)
+  assert.equal(scoring.selectedTrackId, trackId)
+  assert.equal(scenes[noiseIndex + 1].figure, 'playlist')
+  assert.deepEqual(scenes.filter(scene => scene.playTrack), [scenes[noiseIndex]])
+  assert.deepEqual(scenes[noiseIndex].annotation?.target, { selector: `[data-track-id="${trackId}"]` })
+  assert.deepEqual(suggestions.view, playback.view)
   assert.equal(suggestions.selectedTrackId, trackId)
   const ranked = rankRecommendations(catalog, suggestions.selection, suggestions.genreVisits)
   assert.ok(topGenreDestinations(ranked.filter(pick => pick.subgenreId !== noise)).some(pick => pick.subgenreId === avantGarde))
 
   assert.equal(scenes[nextIndex - 1].picker, true)
-  assert.deepEqual(filter.view, first.view)
-  assert.notDeepEqual(filter.selection, first.selection)
+  assert.deepEqual(filter.view, playback.view)
+  assert.notDeepEqual(filter.selection, playback.selection)
   assert.equal(rankRecommendations(catalog, filter.selection, filter.genreVisits)[0].subgenreId, avantGarde)
   assert.deepEqual(prepared[nextIndex].selection, filter.selection)
   assert.ok(scenes[nextIndex].map)
@@ -65,7 +68,8 @@ test('tour targets exist in the live map, playlist and picker', () => {
 })
 
 test('map figures precede contextual explanations of the highlighted instruments, ranking and tracks', () => {
-  const [opening, data, colors, genres, dock, sessions, , ranking, , playlist] = scenes
+  const [opening, data, colors, genres, dock, sessions, selection, ranking] = scenes
+  const playlist = scenes[noiseIndex + 1]
   assert.equal(opening.cinematic, 'opening')
   assert.deepEqual([data.figure, colors.figure], ['dataset', 'colors'])
   assert.match(data.text, /TRACK_ID.*Jamendo API/)
@@ -74,12 +78,15 @@ test('map figures precede contextual explanations of the highlighted instruments
     assert.equal(scene.view.level, 'universe')
     assert.ok(scene.subtitle && !scene.dock)
   }
+  assert.match(opening.text, /t-SNE/)
+  assert.doesNotMatch(data.text, /t-SNE/)
+  assert.deepEqual(scenes.filter(scene => scene.dock && scene.figure).map(scene => scene.figure), ['sessions', 'selection', 'score', 'playlist'])
   assert.equal(genres.panel, 'genres')
   assert.ok(dock.dockEntrance)
   assert.match(sessions.text, /125개.*16개 세션/)
   assert.match(ranking.text, /0\.86·core.*146개/s)
   assert.match(playlist.text, /match.*typical.*length/)
-  for (const scene of [sessions, ranking, playlist]) assert.ok(scene.dock && scene.annotation && !scene.subtitle)
+  for (const scene of [sessions, selection, ranking, playlist]) assert.ok(scene.dock && scene.annotation && scene.subtitle)
 })
 
 test('the walkthrough uses edited Markdown headings, labels and text', () => {

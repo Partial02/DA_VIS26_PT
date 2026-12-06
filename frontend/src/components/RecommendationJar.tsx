@@ -40,7 +40,7 @@ function NextCard({ result, onChoose }: { result: RecommendationTarget; onChoose
     onClick={onChoose}>
     <span className={styles.cardBlobs} aria-hidden="true">{signature.map(({ weight }, i) =>
       <i key={i} style={{ ...blobPlace(i, seed), '--d': `${Math.round(36 + 40 * weight)}%`, '--o': (.16 + .24 * weight).toFixed(2) } as CSSProperties} />)}</span>
-    <span className={styles.genreGlassLabel}><strong>{subgenre.name}</strong><small>{shortGenreName(genre.name)} · {Math.round(result.score * 100)}</small></span>
+    <span className={styles.genreGlassLabel}><strong data-subgenre={subgenre.id}>{subgenre.name}</strong><small>{shortGenreName(genre.name)} · {Math.round(result.score * 100)}</small></span>
     <SignatureOrbs signature={signature} picked={picked} />
   </LiquidGlass>
 }

@@ -50,6 +50,7 @@ export function GenreColorFigures({ interactive = false }: { interactive?: boole
     return distance < best.d ? { genre: c.genre, d: distance } : best
   }, { genre: nearest.a.genre, d: Infinity })
   const lightness = colors.map(c => c.lab[0])
+  const lightnessRange = `${Math.min(...lightness).toFixed(0)}–${Math.max(...lightness).toFixed(0)}`
   const size = 300, center = size / 2
   const reach = Math.max(10, ...colors.flatMap(c => [Math.abs(c.lab[1]), Math.abs(c.lab[2])])) * 1.15
   const scale = (size / 2 - 22) / reach
@@ -74,7 +75,9 @@ export function GenreColorFigures({ interactive = false }: { interactive?: boole
         {interactive && <p className={styles.colorReadout} aria-live="polite">{active && closest
           ? <><b>{active.genre.name} · {active.genre.color.toUpperCase()}</b><br />가장 가까운 색은 {closest.genre.name} (ΔE {closest.d.toFixed(1)})</>
           : <>장르 이름을 선택하면 해당 색의 위치와 가장 가까운 색을 볼 수 있습니다.</>}</p>}
-        <p className={styles.caption}>원점에서 멀수록 채도가 높고, 방향이 색상입니다. 동심원 간격 10. 명도 L*는 {Math.min(...lightness).toFixed(0)}–{Math.max(...lightness).toFixed(0)}로 모두 밝은 쪽입니다.</p>
+        <p className={styles.caption}>원점에서 멀수록 채도가 높고, 방향이 색상입니다. {interactive
+          ? <>동심원 간격 10 · 명도 L* {lightnessRange} (밝은 색)</>
+          : <>동심원 간격 10. 명도 L*는 {lightnessRange}로 모두 밝은 쪽입니다.</>}</p>
       </figure>
       <figure className={styles.panel}>
         <figcaption>장르별 대표색</figcaption>

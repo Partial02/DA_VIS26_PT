@@ -111,8 +111,8 @@ export function signatureSessions(profile: readonly number[], count = 3): { sess
 }
 
 /** Soft F1 between the picked cells and a subgenre profile. */
-export function profileFit(index: CategoryIndex, profile: readonly number[], genreId: string, selection: readonly number[]): number {
-  if (!selection.length) return 0
+function profileAgreement(index: CategoryIndex, profile: readonly number[], genreId: string, selection: readonly number[]) {
+  if (!selection.length) return { precision: 0, recall: 0, core: 0 }
   const precision = selection.reduce((sum, id) => {
     const cell = index.cells[id]
     return sum + profile[cell.session] * (cell.genreId === genreId ? 1 : CROSS_GENRE)
@@ -120,7 +120,11 @@ export function profileFit(index: CategoryIndex, profile: readonly number[], gen
   const weights = sessionWeights(index, selection, genreId)
   const total = profile.reduce((sum, rate) => sum + rate, 0)
   const recall = total ? profile.reduce((sum, rate, s) => sum + rate * weights[s], 0) / total : 0
-  return f1(precision, recall)
+  return { precision, recall, core: f1(precision, recall) }
+}
+
+export function profileFit(index: CategoryIndex, profile: readonly number[], genreId: string, selection: readonly number[]): number {
+  return profileAgreement(index, profile, genreId, selection).core
 }
 
 /** Share of picked cells that sit in the genre's own row. */
@@ -129,14 +133,18 @@ export function genreFocus(index: CategoryIndex, selection: readonly number[], g
   return selection.filter(id => index.cells[id].genreId === genreId).length / selection.length
 }
 
-export function subgenreScore(index: CategoryIndex, catalog: Catalog, subgenreId: string, selection: readonly number[], genreVisits: Record<string, number>): number {
+export function subgenreScoreParts(index: CategoryIndex, catalog: Catalog, subgenreId: string, selection: readonly number[], genreVisits: Record<string, number>) {
   const subgenre = catalog.subgenreById.get(subgenreId)!
-  const core = profileFit(index, subgenreProfile(index, catalog, subgenreId), subgenre.genreId, selection)
+  const fit = profileAgreement(index, subgenreProfile(index, catalog, subgenreId), subgenre.genreId, selection)
   const size = Math.log(subgenre.trackIds.length + 1) / Math.log(index.maxCount + 1)
   const focus = GENRE_FLOOR + (1 - GENRE_FLOOR) * genreFocus(index, selection, subgenre.genreId)
-  let score = (CORE_WEIGHT * core + SIZE_WEIGHT * size) * focus
-  if (!genreVisits[subgenre.genreId]) score *= EXPLORE_BONUS
-  return Math.min(1, score)
+  const explore = genreVisits[subgenre.genreId] ? 1 : EXPLORE_BONUS
+  const score = Math.min(1, (CORE_WEIGHT * fit.core + SIZE_WEIGHT * size) * focus * explore)
+  return { ...fit, size, focus, explore, score }
+}
+
+export function subgenreScore(index: CategoryIndex, catalog: Catalog, subgenreId: string, selection: readonly number[], genreVisits: Record<string, number>): number {
+  return subgenreScoreParts(index, catalog, subgenreId, selection, genreVisits).score
 }
 
 /** Every subgenre with a positive score, best first; ties keep the model order. */

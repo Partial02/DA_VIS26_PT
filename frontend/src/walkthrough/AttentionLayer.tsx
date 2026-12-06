@@ -94,7 +94,8 @@ export function AttentionLayer({ scene, ready, hasMap }: { scene: TourScene; rea
   useLayoutEffect(() => {
     const layer = group.current
     const stage = layer?.closest('main')
-    const note = card.current
+    const figure = scene.figure && stage?.querySelector<HTMLElement>('[data-tour-figure]')
+    const note = figure || card.current
     const ring = outline.current
     const controlRing = controlOutline.current
     const line = leader.current
@@ -150,7 +151,7 @@ export function AttentionLayer({ scene, ready, hasMap }: { scene: TourScene; rea
         if (label && getComputedStyle(label).visibility === 'visible') obstacles.push(label)
       }
       const boxes = obstacles.map(element => element.getBoundingClientRect())
-      const box = placeCard(focus, area, note.offsetWidth, note.offsetHeight, boxes)
+      const box = figure ? figure.getBoundingClientRect() : placeCard(focus, area, note.offsetWidth, note.offsetHeight, boxes)
       if (!box) {
         delete layer.dataset.visible
         return
@@ -161,8 +162,10 @@ export function AttentionLayer({ scene, ready, hasMap }: { scene: TourScene; rea
       const startX = clamp(endX, focus.left + 2, focus.right - 2)
       const startY = clamp(endY, focus.top + 2, focus.bottom - 2)
       const dx = endX - startX, dy = endY - startY
-      note.style.left = box.left - area.left + 'px'
-      note.style.top = box.top - area.top + 'px'
+      if (!figure) {
+        note.style.left = box.left - area.left + 'px'
+        note.style.top = box.top - area.top + 'px'
+      }
       positionOutline(ring, focus, area)
       ring.dataset.point = String(point)
       if (controlRing && annotation.controlSelector) {
@@ -188,13 +191,13 @@ export function AttentionLayer({ scene, ready, hasMap }: { scene: TourScene; rea
     <div ref={leader} className={styles.annotationLine} />
     <div ref={outline} className={styles.annotationOutline} />
     {shown.annotation.controlSelector && <div ref={controlOutline} className={styles.annotationOutline} hidden />}
-    <div ref={card} className={styles.annotationPosition}>
+    {!shown.figure && <div ref={card} className={styles.annotationPosition}>
       <LiquidGlass className={styles.annotationGlass} strength={.25}>
         <span className={styles.annotationGlow} />
         <span ref={reflection} className={styles.annotationReflection} />
         <p className={styles.annotationLabel}>{shown.annotation.label}</p>
         {!shown.subtitle && <p className={styles.annotationText}><NarrationText text={shown.text} /></p>}
       </LiquidGlass>
-    </div>
+    </div>}
   </div>
 }

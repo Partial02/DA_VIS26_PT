@@ -24,7 +24,7 @@ export interface TourScene {
   highlight?: string
   cameraFocus?: string
   cinematic?: 'opening' | 'overview' | 'recap'
-  figure?: 'dataset' | 'colors'
+  figure?: 'dataset' | 'colors' | 'sessions' | 'selection' | 'score' | 'playlist'
   cameraSeconds?: number
   subtitleMs?: number
   subtitle?: boolean
@@ -55,18 +55,18 @@ export function makeScenes(catalog: Catalog, markdown: string): TourScene[] {
       annotation: { target: { selector: '#exploreTools h2' }, controlSelector: '[data-tour-control="genres"]' } },
     { view: home, dock: true, dockEntrance: true, cameraSeconds: .45,
       annotation: { target: { selector: '#recommendationDock h2' }, controlSelector: '[aria-controls="recommendationDock"]' } },
-    { view: home, dock: true, pickedGenre: genreId, scrollTo: { anchor: 'orbs', align: 'nearest' },
+    { view: home, dock: true, figure: 'sessions', subtitle: true, pickedGenre: genreId, scrollTo: { anchor: 'orbs', align: 'nearest' },
       annotation: { target: { selector: '[data-tour-anchor="orbs"]' } } },
-    { view: home, dock: true, pickedGenre: genreId, cell, table: true, scrollTo: { anchor: 'table' },
+    { view: home, dock: true, pickedGenre: genreId, cell, table: true, figure: 'selection', subtitle: true, scrollTo: { anchor: 'table' },
       annotation: { target: { selector: '[data-tour-anchor="table-switch"]' } } },
-    { view: home, dock: true, pickedGenre: genreId, cell, scrollTo: { anchor: 'top-subgenre-pick', align: 'nearest' },
-      annotation: { target: { selector: `[data-subgenre-pick="${noise}"]` } } },
+    { view: home, dock: true, figure: 'score', subtitle: true, pickedGenre: genreId, cell, scrollTo: { anchor: 'top-subgenre-pick', align: 'nearest' },
+      annotation: { target: { selector: '[data-tour-anchor="top-subgenre-pick"]' } } },
     { view: home, dock: true, pickedGenre: genreId, cell, highlight: genreId, cameraFocus: genreId, subtitle: true,
       scrollTo: { anchor: 'top-subgenre-pick', align: 'nearest' }, annotation: { target: { spaceId: genreId } } },
-    { view: system('noise'), dock: true, cell, cameraFocus: track.id,
-      annotation: { target: { selector: '[data-tour-anchor="track-list"]' } } },
     { view: system('noise'), dock: true, cell, track: track.id, playTrack: true, cameraFocus: track.id, cameraSeconds: .35,
       annotation: { target: { selector: `[data-track-id="${track.id}"]` } } },
+    { view: system('noise'), figure: 'playlist', subtitle: true, dock: true, cell, track: track.id, cameraFocus: track.id, cameraSeconds: .35,
+      annotation: { target: { selector: '[data-tour-anchor="track-list"]' } } },
     { view: system('noise'), dock: true, cell, track: track.id, cameraFocus: track.id, cameraSeconds: .35, scrollTo: { anchor: 'recommendations' },
       annotation: { target: { selector: '[data-pick-entry]' } } },
     { view: system('noise'), dock: true, pickedGenre: genreId, cell: drums, picker: true, track: track.id,
@@ -91,6 +91,7 @@ export function makeScenes(catalog: Catalog, markdown: string): TourScene[] {
       .replaceAll('{{genreCount}}', String(catalog.genres.length))
       .replaceAll('{{subgenreCount}}', String(catalog.subgenres.length))
       .replaceAll('{{instrumentCount}}', String(instrumentCount))
+      .replaceAll('{{categoryCount}}', String(model.categories.length))
       .replaceAll('{{sessionCount}}', String(model.sessions.length))
     copy.set(Number(match[1]), { title: match[2].trim(), text, label })
   }

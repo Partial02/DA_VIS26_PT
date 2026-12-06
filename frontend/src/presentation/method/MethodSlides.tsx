@@ -1,7 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ComponentType } from 'react'
 import { AlgorithmFormula, AlgorithmPlaylist, AlgorithmTable, DatasetOverview, DatasetSessions, MethodCover } from './slides'
 import { SystemAudio, SystemColors, SystemLimits } from './systemSlides'
+import { Icon } from '../../components/Icon'
+import { SlideProgress } from '../SlideProgress'
+import introUrl from '../Intro.html?url'
 import styles from './Method.module.css'
 
 /**
@@ -14,6 +17,18 @@ export const methodSections = [
   { key: 'system', title: '시스템 방법' },
 ] as const
 
+function EndingCredits() {
+  const [loaded, setLoaded] = useState(false)
+  return <section className={styles.credits}>
+    <iframe src={introUrl + '#ending'} title="INNER//VERSE 표지" aria-hidden="true" tabIndex={-1} inert onLoad={() => setLoaded(true)} />
+    <h1 className="srOnly">INNER//VERSE</h1>
+    {loaded && <div className={styles.creditNames}>
+      <p>4조</p>
+      <ul><li>박서현</li><li>오예준</li><li>이정</li></ul>
+    </div>}
+  </section>
+}
+
 export const methodSlides: { title: string; section?: (typeof methodSections)[number]['key']; component: ComponentType }[] = [
   { title: 'Part 3 표지', component: MethodCover },
   { title: 'MTG-Jamendo 4,961곡', section: 'dataset', component: DatasetOverview },
@@ -24,6 +39,7 @@ export const methodSlides: { title: string; section?: (typeof methodSections)[nu
   { title: '장르색: I want hue', section: 'system', component: SystemColors },
   { title: 'Jamendo 음원 불러오기', section: 'system', component: SystemAudio },
   { title: '음악 추천의 한계', section: 'system', component: SystemLimits },
+  { title: '엔딩 크레딧', component: EndingCredits },
 ]
 
 const interactive = 'button, a, input, select, textarea, summary, dialog, [role="button"], [role="slider"], [contenteditable="true"], [data-no-advance]'
@@ -38,8 +54,8 @@ export function MethodSlides({ slide }: { slide: number }) {
     if (stage.current?.closest('[inert]')) return
     if (performance.now() - lastNavigation.current < 650) return
     const next = current + direction
-    if (next >= methodSlides.length) return
     lastNavigation.current = performance.now()
+    if (next >= methodSlides.length) { location.hash = '#/appendix'; return }
     location.hash = next < 0 ? '#/explore' : next === 0 ? '#/method' : `#/method/${next}`
   }
   useEffect(() => {
@@ -81,7 +97,8 @@ export function MethodSlides({ slide }: { slide: number }) {
     }}>
     {section >= 0 && <p className={styles.sectionMark}><span>{String(section + 1).padStart(2, '0')}</span>{methodSections[section].title}</p>}
     <div key={current} className={styles.slide}><Slide /></div>
-    <p className={styles.progress} aria-hidden="true">{String(current + 1).padStart(2, '0')} / {String(methodSlides.length).padStart(2, '0')}</p>
+    <SlideProgress part={3} page={current + 1} total={methodSlides.length} />
+    {current === methodSlides.length - 1 && <a href="#/appendix" className={styles.appendixLink}>Appendix <Icon name="arrow" /></a>}
     <span className="srOnly" role="status" aria-live="polite">{methodSlides[current].title}</span>
   </main>
 }

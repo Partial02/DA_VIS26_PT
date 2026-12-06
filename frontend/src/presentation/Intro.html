@@ -64,6 +64,8 @@
 // One field of white stars moves from sky to wave to fixed letter shapes.
 (() => {
   const intro = document.querySelector('.resonance');
+  const ending = location.hash === '#ending';
+  if (ending) intro.querySelector('a').remove();
   const canvas = intro.querySelector('canvas');
   const ctx = canvas.getContext('2d');
   const pointLayer = document.createElement('canvas');
@@ -82,7 +84,7 @@
   const waveSpeed = new Float32Array(waves.length);
   let seed, w, h, ratio, stars=[], pointImage;
   let typeSize, pointerRadius, waveMargin;
-  let visible=true, frame=0, last=0, clock=0;
+  let visible=true, frame=0, last=0, clock=ending ? 8.05 : 0;
   const pointer = {x:0,y:0,active:false};
   function random() {
     seed = (Math.imul(seed,1664525)+1013904223)>>>0;

@@ -43,3 +43,5 @@ em { font-family: 'Instrument Serif', serif; font-weight: 400; }
   background: linear-gradient(135deg, #ffffff66, #ffffff10 30%, transparent 55%, #ffffff18 85%, #ffffff40);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+.slideProgress { position: absolute; right: 5vw; bottom: 24px; margin: 0; white-space: nowrap; pointer-events: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; letter-spacing: 1px; }

@@ -74,8 +74,8 @@ const fieldFragmentShader = `
   }
 `
 
-export function ParticleField({ view, reduced, suppressed, highlighted, onHover, opening, recap, recapTraces, flight }: {
-  view: Destination; reduced: boolean; suppressed: () => boolean; highlighted: string | null; onHover: (id: string | null) => void
+export function ParticleField({ view, showSurroundings, reduced, suppressed, highlighted, onHover, opening, recap, recapTraces, flight }: {
+  view: Destination; showSurroundings: boolean; reduced: boolean; suppressed: () => boolean; highlighted: string | null; onHover: (id: string | null) => void
   opening: boolean; recap?: ReturnType<typeof visitedReveal>; recapTraces: RefObject<SVGSVGElement | null>
   flight: RefObject<{ busy: boolean; reveal: number }>
 }) {
@@ -214,7 +214,7 @@ export function ParticleField({ view, reduced, suppressed, highlighted, onHover,
       rendered.uVisitColor.value[index] += (accumulated.colorMix - rendered.uVisitColor.value[index]) * blend
       rendered.uVisitBrightness.value[index] += (accumulated.brightness - rendered.uVisitBrightness.value[index]) * blend
       rendered.uFocus.value[index] += ((genre.id === genreId ? 1 : 0) - rendered.uFocus.value[index]) * blend
-      const visibility = view.level === 'universe' || view.genreId === genre.id ? 1 : .03
+      const visibility = view.level === 'universe' || view.genreId === genre.id ? 1 : showSurroundings ? .42 : .03
       rendered.uVisibility.value[index] += (visibility - rendered.uVisibility.value[index]) * (reduced ? 1 : 1 - Math.exp(-Math.min(delta, .05) * 8))
     })
   })
