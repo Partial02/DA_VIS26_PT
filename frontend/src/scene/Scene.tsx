@@ -2,7 +2,7 @@ import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState 
 import type { ReactNode, RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { PerspectiveCamera, QuadraticBezierCurve3, Vector3 } from 'three'
-import { Line, OrbitControls } from '@react-three/drei'
+import { OrbitControls } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { cameraFootprint, frameSpace, spaceFlight, spacePosition } from './space'
 import type { TourScene } from '../walkthrough/scenes'
@@ -303,10 +303,7 @@ export default function Scene({ reduced, onUnavailable, onBoundsChange, zoomRef,
   const [pointerHover, setHovered] = useState<string | null>(null)
   const guided = !traveling && tourScene && JSON.stringify(sceneView) === JSON.stringify(tourScene.view) ? tourScene.highlight : null
   const entryView = entryFrom && traveling && state.view.level === 'system' ? state.view : null
-  const departure = entryView && entryFrom?.level === 'system' ? entryFrom.subgenreId : null
-  const routePoints = useMemo(() => departure && entryView && !reduced
-    ? [departure, entryView.subgenreId].map(id => spacePosition(catalog.subgenreById.get(id)!.position))
-    : null, [catalog, departure, entryView, reduced])
+  const transferring = Boolean(entryView && entryFrom?.level === 'system')
   const hovered = entryView ? (sceneView.level === 'genre' ? entryView.subgenreId : entryView.genreId) : pointerHover ?? guided ?? null
   const hoverTarget = useRef<string | null>(null)
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -339,7 +336,7 @@ export default function Scene({ reduced, onUnavailable, onBoundsChange, zoomRef,
   }, [])
   const suppressed = () => Boolean(tourScene?.cinematic) || flight.current.busy || performance.now() < suppressUntil.current
   const labels = useMemo((): Label[] => {
-    if (tourScene?.cinematic) return []
+    if (tourScene?.cinematic || transferring) return []
     if (sceneView.level === 'system') {
       // Only the clicked song shows its card: title, artist, length — values only.
       const track = state.selectedTrackId ? catalog.trackById.get(state.selectedTrackId) : undefined
@@ -349,13 +346,13 @@ export default function Scene({ reduced, onUnavailable, onBoundsChange, zoomRef,
     }
     const items = sceneView.level === 'universe' ? catalog.genres : catalog.genreById.get(sceneView.genreId)!.subgenreIds.map(id => catalog.subgenreById.get(id)!)
     return [...items].sort((a, b) => b.trackIds.length - a.trackIds.length)
-      .filter((item, index) => entryView ? item.id === hovered || item.id === departure : sceneView.level === 'universe' || index < 7 || item.id === hovered)
+      .filter((item, index) => entryView ? item.id === hovered : sceneView.level === 'universe' || index < 7 || item.id === hovered)
       .map(item => ({ id: item.id, name: item.name, detail: `${item.trackIds.length.toLocaleString()} TRACKS`,
         position: spacePosition(item.position).toArray() as [number, number, number],
         color: 'color' in item ? item.color : catalog.genreById.get(item.genreId)!.color, visited: 'color' in item ? Boolean(state.genreVisits[item.id]) : Boolean(state.visits[item.id]),
         navigate: () => { if (!suppressed()) dispatch({ type: 'navigate', destination: 'color' in item ? { level: 'genre', genreId: item.id } : { level: 'system', genreId: item.genreId, subgenreId: item.id } }) },
       }))
-  }, [catalog, dispatch, departure, entryView, hovered, state.selectedTrackId, sceneView, state.visits, state.genreVisits, tourScene?.cinematic])
+  }, [catalog, dispatch, transferring, entryView, hovered, state.selectedTrackId, sceneView, state.visits, state.genreVisits, tourScene?.cinematic])
   const target = tourScene?.annotation?.target
   const spaceId = target && 'spaceId' in target && JSON.stringify(tourScene?.view) === JSON.stringify(sceneView) ? target.spaceId : null
   const annotationPosition = spaceId ? (catalog.genreById.get(spaceId) ?? catalog.subgenreById.get(spaceId) ?? catalog.trackById.get(spaceId))?.position : undefined
@@ -391,9 +388,7 @@ export default function Scene({ reduced, onUnavailable, onBoundsChange, zoomRef,
         fallback={<span className="srOnly">3D 지도 대신 장르 목록에서 탐색해 주세요.</span>}>
         <Suspense fallback={null}>
           <CameraRig tourScene={tourScene} entryFrom={entryFrom} bookmark={bookmark} reduced={reduced} paused={isRecap || traveling || hovered !== null} controls={controls} flight={flight} onViewChange={setSceneView} onTravelChange={setTraveling} onBoundsChange={onBoundsChange} />
-          <ParticleField showSurroundings={Boolean(routePoints)} view={entryView ? sceneView : state.view} reduced={reduced} opening={tourScene?.cinematic === 'opening'} recap={recap} recapTraces={recapTraces} flight={flight} suppressed={suppressed} highlighted={hovered} onHover={highlight} />
-          {routePoints && sceneView.level === 'genre' &&
-            <Line points={routePoints} color="#b7cfe8" lineWidth={1.5} transparent opacity={.72} />}
+          <ParticleField showSurroundings={transferring && !reduced} view={entryView ? sceneView : state.view} reduced={reduced} opening={tourScene?.cinematic === 'opening'} recap={recap} recapTraces={recapTraces} flight={flight} suppressed={suppressed} highlighted={hovered} onHover={highlight} />
           {!isRecap && (tourScene?.cinematic !== 'opening' || !traveling) &&
             <ConstellationLinks view={sceneView} highlighted={sceneView.level === 'universe' ? hovered : null} />}
           {(!traveling || entryView && sceneView.level === 'system') && <MusicSystem view={sceneView} reduced={reduced} suppressed={suppressed} hovered={starHover} onHover={setStarHover} />}
@@ -401,9 +396,6 @@ export default function Scene({ reduced, onUnavailable, onBoundsChange, zoomRef,
         </Suspense>
       </Canvas>
     </CanvasBoundary>
-    {departure && entryView && !reduced && <p className={styles.transferRoute} role="status">
-      {catalog.subgenreById.get(departure)?.name} <span aria-hidden="true">→</span> <strong>{catalog.subgenreById.get(entryView.subgenreId)?.name}</strong>
-    </p>}
     {!reduced && Boolean(recap?.regions.length) && <svg ref={recapTraces} className={styles.recapTraces} aria-hidden="true">
       {recap?.regions.map(region => <path key={region.id} data-recap-trace={region.id} pathLength={1} />)}
     </svg>}

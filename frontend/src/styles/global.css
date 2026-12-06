@@ -45,5 +45,5 @@ em { font-family: 'Instrument Serif', serif; font-weight: 400; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 
 .slideProgress { position: absolute; right: 5vw; bottom: 18px; display: grid; justify-items: end; gap: 4px; margin: 0; line-height: 1; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
-.slideProgressPart { font-size: 10px; font-weight: 500; letter-spacing: .15em; text-transform: uppercase; color: #aba4b6; }
-.slideProgressPages { font-size: 12px; font-weight: 500; letter-spacing: .04em; color: #eae5f2; }
+.slideProgressPart { font-size: 10px; font-weight: 400; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); }
+.slideProgressPages { font-size: 12px; font-weight: 400; letter-spacing: 1px; color: var(--muted); }

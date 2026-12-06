@@ -29,6 +29,7 @@ export function AppendixSlides({ slide }: { slide: number }) {
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow || event.data?.source !== source || typeof event.data.slide !== 'number') return
+      if (!/^#\/appendix(?:\/\d+)?$/.test(location.hash)) return
       const hash = event.data.slide === 0 ? '#/appendix' : `#/appendix/${event.data.slide}`
       if (location.hash === hash) return
       history.replaceState(null, '', hash)
@@ -46,6 +47,8 @@ export function AppendixSlides({ slide }: { slide: number }) {
     return () => { window.removeEventListener('message', receive); window.removeEventListener('keydown', keydown) }
   }, [])
   return <main tabIndex={-1} className={styles.stage} aria-label="Appendix · Part 1 시각화" onFocus={() => frame.current?.focus()}>
-    <iframe ref={frame} className={styles.frame} src={src} title="Appendix · Part 1 시각화 슬라이드" onLoad={() => frame.current?.focus()} />
+    <iframe ref={frame} className={styles.frame} src={src} title="Appendix · Part 1 시각화 슬라이드" onLoad={() => {
+      if (!document.querySelector('#partNavigation:not([hidden])')) frame.current?.focus()
+    }} />
   </main>
 }

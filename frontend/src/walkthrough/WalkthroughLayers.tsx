@@ -38,7 +38,7 @@ function WalkthroughFooter({ children }: { children: React.ReactNode }) {
   const next = () => { if (last) location.hash = '#/method'; else go(index + 1) }
   useEffect(() => {
     function key(event: KeyboardEvent) {
-      if (location.hash !== '#/explore/tour' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+      if (!/^#\/explore\/tour(?:\/\d+)?$/.test(location.hash) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
         document.querySelector('.routeStage[inert], #partNavigation:not([hidden]), dialog[open]') ||
         (event.target as Element)?.closest?.('input, textarea, select, [contenteditable="true"], [role="slider"], [role="separator"]')) return
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
@@ -66,9 +66,11 @@ export function WalkthroughLayers({ ready, hasMap }: { ready: boolean; hasMap: b
   const inFlight = entryFrom && !ready
   const subtitle = tourLayers.narration && scene.subtitle && (!scene.cinematic || ready) && !inFlight
   return <div className={styles.overlay} data-tour-step={index + 1} data-has-figure={scene.figure} data-panel-figure={scene.dock ? scene.figure : undefined}>
-    {scene.figure && !inFlight && <LiquidGlass as="section" key={scene.figure} strength={.25} className={styles.mapFigure} data-tour-figure={scene.figure} aria-label={scene.title} tabIndex={0}>
-      {scene.figure === 'dataset' ? <DatasetFigures /> : scene.figure === 'colors' ? <GenreColorFigures interactive /> :
-        <RecommendationFigure topic={scene.figure} />}
+    {scene.figure && !inFlight && <LiquidGlass as="section" key={scene.figure} strength={.25} className={styles.mapFigure} data-tour-figure={scene.figure}>
+      <div className={styles.figureBody} role="region" aria-label={scene.title} tabIndex={0}>
+        {scene.figure === 'dataset' ? <DatasetFigures /> : scene.figure === 'colors' ? <GenreColorFigures interactive /> :
+          <RecommendationFigure topic={scene.figure} />}
+      </div>
     </LiquidGlass>}
     {tourLayers.attention && <AttentionLayer scene={scene} ready={ready} hasMap={hasMap} />}
     <WalkthroughFooter>

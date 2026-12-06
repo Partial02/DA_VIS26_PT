@@ -26,7 +26,7 @@ export function StoryPages({ page }: { page: number }) {
     if (view.location.hash !== anchor) view.location.hash = anchor
     else view.dispatchEvent(new Event('hashchange'))
     doc.body.tabIndex = -1
-    doc.body.focus({ preventScroll: true })
+    if (!document.querySelector('#partNavigation:not([hidden])')) doc.body.focus({ preventScroll: true })
   }
   useEffect(() => {
     jump()
@@ -58,7 +58,7 @@ export function IntroPage() {
   function connect() {
     const doc = frame.current?.contentDocument
     if (!doc) return
-    frame.current!.focus({ preventScroll: true })
+    if (!document.querySelector('#partNavigation:not([hidden])')) frame.current!.focus({ preventScroll: true })
     let wheel = 0
     doc.querySelector('#record-intro a')?.addEventListener('click', event => { event.preventDefault(); next() })
     doc.addEventListener('wheel', event => { wheel = Math.max(0, wheel + event.deltaY); if (wheel > 60) next() }, { passive: true })

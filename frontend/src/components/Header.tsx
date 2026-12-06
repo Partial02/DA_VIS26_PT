@@ -5,10 +5,12 @@ import { LiquidGlass } from './LiquidGlass'
 import { SoundToggle } from './SoundToggle'
 import { storyPages } from '../presentation/StoryPages'
 import { methodSlides } from '../presentation/method/MethodSlides'
+import { tourHref } from '../walkthrough/scenes'
+import type { TourScene } from '../walkthrough/scenes'
 import type { Part } from '../App'
 import styles from './Interface.module.css'
 
-export function Header({ part, chapter }: { part: Part; chapter: number }) {
+export function Header({ part, chapter, tourScenes, tourPage }: { part: Part; chapter: number; tourScenes: TourScene[]; tourPage: number }) {
   const story = part === 'story'
   const { state, catalog, dispatch } = useExperience()
   const genre = state.view.level !== 'universe' ? catalog.genreById.get(state.view.genreId)! : null
@@ -53,8 +55,17 @@ export function Header({ part, chapter }: { part: Part; chapter: number }) {
         </ol>
         <span id="exploreNavigationTitle" className={styles.partLabel}>Part 2 · 음악 탐색</span>
         <ol className={styles.chapterNav} aria-labelledby="exploreNavigationTitle">
-          <li><a href="#/explore/tour" lang="en" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={part === 'explore' && chapter === 1 ? 'page' : undefined}><span>01</span>Walkthrough</a></li>
-          <li><a href="#/explore" lang="en" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={part === 'explore' && chapter === 0 ? 'page' : undefined}><span>02</span>System</a></li>
+          <li><details className={styles.tourChapters} open={tourPage > 0}>
+            <summary lang="en">Walkthrough</summary>
+            <ol className={styles.chapterNav} aria-label="워크스루 장면">
+              {tourScenes.map((scene, index) => <li key={index}><a href={tourHref(index + 1)}
+                aria-current={tourPage === index + 1 ? 'page' : undefined}
+                onClick={() => { setOpen(false); trigger.current?.focus() }}>
+                <span>{String(index + 1).padStart(2, '0')}</span>{scene.title}
+              </a></li>)}
+            </ol>
+          </details></li>
+          <li><a href="#/explore" lang="en" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={part === 'explore' && chapter === 0 ? 'page' : undefined}>System</a></li>
         </ol>
         <a href="#/method" onClick={() => { setOpen(false); trigger.current?.focus() }} aria-current={part === 'method' && chapter === 0 ? 'page' : undefined}>Part 3 · 데이터와 방법</a>
         <ol className={styles.chapterNav}>

@@ -5,6 +5,8 @@ import type { Destination, ExperienceState } from '../state/reducer.ts'
 
 export const tourLayers = { attention: true, narration: true }
 
+export const tourHref = (page: number) => page === 1 ? '#/explore/tour' : `#/explore/tour/${page}`
+
 export interface TourAnnotation {
   label: string
   target: { selector: string } | { spaceId: string; fallback?: string }

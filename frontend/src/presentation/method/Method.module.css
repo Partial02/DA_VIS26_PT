@@ -190,14 +190,15 @@
 }
 
 /* Compact excerpts displayed alongside the live walkthrough map. */
-[data-tour-figure] .panel { background: none; border: 0; box-shadow: none; backdrop-filter: none; padding: 16px 18px; }
-[data-tour-figure] .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); border: 0; }
-[data-tour-figure] .stats div { border: 0; padding: 13px 9px; text-align: center; }
+[data-tour-figure] .panel { background: none; border: 0; box-shadow: none; backdrop-filter: none; padding: 0 18px; }
+[data-tour-figure] .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 24px; border: 0; }
+[data-tour-figure] .stats div { border: 0; padding: 0 9px; text-align: center; }
 [data-tour-figure] .stats strong { font-size: clamp(23px, 2.3vw, 37px); }
 [data-tour-figure] .barRow { grid-template-columns: minmax(96px, 34%) 1fr 3em; gap: 8px; }
 [data-tour-figure] .barTrack { height: 8px; }
 [data-tour-figure] .colorLayout { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 0; }
-[data-tour-figure] .colorLayout .panel { padding: 16px 10px; }
+[data-tour-figure] .colorLayout .panel { padding-inline: 10px; }
+[data-tour-figure] .labPlot { max-height: 40vh; }
 [data-tour-figure] .swatches { grid-template-columns: 1fr; gap: 1px; }
 [data-tour-figure] .swatches li { display: block; }
 [data-tour-figure] .swatches button { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; padding: 2px 5px; border-radius: 4px; }
@@ -221,7 +222,7 @@
 [data-tour-figure] .barRow { font-size: clamp(12px, 1vw, 15px); }
 [data-tour-figure] .swatches button { padding-block: 4px; }
 @media (max-width: 540px) {
-  [data-tour-figure] .colorLayout { grid-template-columns: 1fr; }
+  [data-tour-figure] .colorLayout { grid-template-columns: 1fr; row-gap: 24px; }
   [data-tour-figure] .labPlot { max-width: 230px; }
   [data-tour-figure] .swatches { grid-template-columns: repeat(auto-fit, minmax(142px, 1fr)); }
 }
