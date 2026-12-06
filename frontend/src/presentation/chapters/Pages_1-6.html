@@ -6767,6 +6767,9 @@ addEventListener('keydown',event=>{
 /* the open chart sits above the map's hemispheres and their labels */
 .market-header:has(.market-comparison:not([hidden])){z-index:7}
 #markets .market-comparison[hidden]{display:none!important}
+/* while the bar chart is open, the map's top-three country labels step back; they return when it closes */
+#markets .market-direct{transition:opacity .25s ease}
+#markets:has(.market-comparison:not([hidden])) .market-direct{opacity:0}
 #markets .market-comparison-header{margin-bottom:8px}
 #markets .market-comparison h2{font:600 12px/1.4 var(--sans);color:#e2dfef}
 #markets .market-ranking button{grid-template-columns:minmax(92px,auto) 1fr 46px;gap:8px;min-height:22px;padding:2px 4px;color:#c7c3d3;font-size:12px}
