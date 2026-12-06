@@ -4,6 +4,8 @@ import { AlgorithmFormula, AlgorithmPlaylist, AlgorithmTable, DatasetOverview, D
 import { SystemAudio, SystemColors, SystemLimits } from './systemSlides'
 import { Icon } from '../../components/Icon'
 import { SlideProgress } from '../SlideProgress'
+import { tourHref } from '../../walkthrough/scenes'
+import tourScript from '../../walkthrough/script.md?raw'
 import endingCoverUrl from './EndingCover.html?url'
 import styles from './Method.module.css'
 
@@ -42,9 +44,12 @@ export const methodSlides: { title: string; section?: (typeof methodSections)[nu
   { title: '엔딩 크레딧', component: EndingCredits },
 ]
 
+/** Part 2 워크스루의 마지막 페이지(#16). Part 2의 자유 탐색(System)은 오른쪽 메뉴에서만 엽니다. */
+const lastTourHref = tourHref(tourScript.match(/^## /gm)?.length ?? 1)
+
 const interactive = 'button, a, input, select, textarea, summary, dialog, [role="button"], [role="slider"], [contenteditable="true"], [data-no-advance]'
 
-/** 클릭·아래 스크롤·방향키로 넘기는 Part 3 슬라이드. 첫 슬라이드에서 뒤로 가면 Part 2로 돌아갑니다. */
+/** 클릭·아래 스크롤·방향키로 넘기는 Part 3 슬라이드. 첫 슬라이드에서 뒤로 가면 Part 2 워크스루 마지막 페이지로 돌아갑니다. */
 export function MethodSlides({ slide }: { slide: number }) {
   const stage = useRef<HTMLElement>(null)
   const lastNavigation = useRef(-Infinity)
@@ -56,7 +61,7 @@ export function MethodSlides({ slide }: { slide: number }) {
     const next = current + direction
     lastNavigation.current = performance.now()
     if (next >= methodSlides.length) { location.hash = '#/appendix'; return }
-    location.hash = next < 0 ? '#/explore' : next === 0 ? '#/method' : `#/method/${next}`
+    location.hash = next < 0 ? lastTourHref : next === 0 ? '#/method' : `#/method/${next}`
   }
   useEffect(() => {
     stage.current?.focus({ preventScroll: true })
