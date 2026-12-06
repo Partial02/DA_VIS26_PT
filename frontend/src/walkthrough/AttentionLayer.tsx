@@ -116,9 +116,8 @@ export function AttentionLayer({ scene, ready, hasMap }: { scene: TourScene; rea
 
       const area = stage.getBoundingClientRect()
       let bounds = anchor.getBoundingClientRect()
-      const scroller = anchor.closest('[data-dock-body], [data-tour-panel-body]')
-      if (scroller) {
-        const clip = scroller.getBoundingClientRect()
+      const clip = anchor.closest('[data-dock-body], [data-tour-panel-body]')?.getBoundingClientRect()
+      if (clip) {
         const top = Math.max(bounds.top, clip.top + 2)
         const bottom = Math.min(bounds.bottom, clip.bottom - 2)
         if (bottom - top < Math.min(bounds.height * .6, 20)) {
@@ -139,10 +138,16 @@ export function AttentionLayer({ scene, ready, hasMap }: { scene: TourScene; rea
       }
 
       const point = Boolean(viewport || map)
-      const pad = point ? 0 : 2
-      const width = Math.max(18, bounds.width + pad * 2)
-      const height = Math.max(18, bounds.height + pad * 2)
-      const focus = new DOMRect(x - width / 2, y - height / 2, width, height)
+      const width = Math.max(18, bounds.width + (point ? 0 : 16))
+      const height = Math.max(18, bounds.height + (point ? 0 : 10))
+      const left = x - width / 2, top = y - height / 2
+      const focus = new DOMRect(left, top, width, height)
+      if (clip && !point) {
+        focus.x = Math.max(left, clip.left)
+        focus.y = Math.max(top, clip.top)
+        focus.width = Math.min(left + width, clip.right) - focus.x
+        focus.height = Math.min(top + height, clip.bottom) - focus.y
+      }
       const obstacles = Array.from(stage.querySelectorAll('[data-tour-caption], .slideProgress, #recommendationDock, #exploreTools, #miniMapDock, [data-map-open], [data-tour-obstacle]'))
       if (spaceId && viewport) {
         const label = stage.querySelector('[data-scene-label="' + CSS.escape(spaceId) + '"]')
@@ -172,7 +177,10 @@ export function AttentionLayer({ scene, ready, hasMap }: { scene: TourScene; rea
         const hit = bounds && document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2)
         controlRing.hidden = !hit || !control?.contains(hit)
         if (bounds && !controlRing.hidden) {
-          positionOutline(controlRing, new DOMRect(bounds.left - 2, bounds.top - 2, bounds.width + 4, bounds.height + 4), area)
+          const diameter = Math.max(bounds.width, bounds.height) + 4
+          const left = bounds.left + (bounds.width - diameter) / 2
+          const top = bounds.top + (bounds.height - diameter) / 2
+          positionOutline(controlRing, new DOMRect(left, top, diameter, diameter), area)
         }
       }
       line.style.width = Math.hypot(dx, dy) + 'px'
@@ -188,7 +196,7 @@ export function AttentionLayer({ scene, ready, hasMap }: { scene: TourScene; rea
   return <div ref={group} className={styles.attention} data-tour-attention aria-hidden="true">
     <div ref={leader} className={styles.annotationLine} />
     <div ref={outline} className={styles.annotationOutline} />
-    {shown.annotation.controlSelector && <div ref={controlOutline} className={styles.annotationOutline} hidden />}
+    {shown.annotation.controlSelector && <div ref={controlOutline} className={styles.annotationOutline} data-control-outline hidden />}
     {!shown.figure && <div ref={card} className={styles.annotationPosition}>
       <LiquidGlass className={styles.annotationGlass} strength={.25}>
         <span className={styles.annotationGlow} />

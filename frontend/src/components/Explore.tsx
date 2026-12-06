@@ -94,7 +94,10 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
       const target = scene.scrollTo && body.querySelector<HTMLElement>(`[data-tour-anchor="${scene.scrollTo.anchor}"]`)
       if (target) {
         const top = target.getBoundingClientRect().top - body.getBoundingClientRect().top
-        if (scene.scrollTo?.align !== 'nearest' || top < 0 || top + target.offsetHeight > body.clientHeight) body.scrollTop += top
+        const inset = 6
+        if (scene.scrollTo?.align !== 'nearest' || top < inset || top + target.offsetHeight > body.clientHeight - inset) {
+          body.scrollTop += top - inset
+        }
       } else {
         body.scrollTop = 0
       }
@@ -137,7 +140,7 @@ export function Explore({ snapshot }: { snapshot?: ExploreSnapshot }) {
   ] as const
   const activeTool = tools.find(tool => tool.id === activePanel)
   const clampWidth = (width: number, main: Element) => Math.max(320, Math.min(main.getBoundingClientRect().width * .6, width))
-  return <main ref={root} className={styles.explorer} data-tour={tour ? true : undefined} data-tour-entry={tour?.entryFrom && transitioning || undefined} data-tour-subtitle={scene?.subtitle ? true : undefined} data-tour-cinematic={scene?.cinematic} data-panel={activePanel ?? undefined} data-traveling={transitioning} data-system={Boolean(subgenre)} data-dock={dockOpen} data-map={mapOpen}
+  return <main ref={root} tabIndex={tour ? -1 : undefined} className={styles.explorer} data-tour={tour ? true : undefined} data-tour-entry={tour?.entryFrom && transitioning || undefined} data-tour-subtitle={scene?.subtitle ? true : undefined} data-tour-cinematic={scene?.cinematic} data-panel={activePanel ?? undefined} data-traveling={transitioning} data-system={Boolean(subgenre)} data-dock={dockOpen} data-map={mapOpen}
     style={{ '--dock-width': `${dockWidth}px` } as CSSProperties}>
     {webgl ? <Suspense fallback={<div className={styles.sceneLoading}>GATHERING THE STARS<span /></div>}><Scene tourScene={scene} entryFrom={tour?.entryFrom} visitedRegions={tour?.visitedRegions} bookmark={snapshot} reduced={reduced} onUnavailable={() => setWebgl(false)} onBoundsChange={setMapBounds} zoomRef={zoom} /></Suspense>
       : <div className={styles.sceneFallback}><Icon name="star" size={32} /><h2>소리의 지도를 목록으로 만나보세요.</h2><p>이 브라우저에서 3D 지도를 표시할 수 없습니다.<br />장르 탐색과 추천은 계속 사용할 수 있어요.</p><button className="outlinedButton" onClick={() => setActivePanel('genres')}>장르 목록 열기 <Icon name="arrow" /></button></div>}

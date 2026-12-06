@@ -48,7 +48,7 @@ export function makeScenes(catalog: Catalog, markdown: string): TourScene[] {
   const cell = model.categories.findIndex(item => item.key === 'experimental_synth')
   const drums = model.categories.findIndex(item => item.key === 'experimental_drums')
   const [{ track }] = scoredPlaylist(catalog, noise, [cell])
-  const overview = { view: home, dock: false, cinematic: 'overview', cameraSeconds: .35, subtitle: true } as const
+  const overview = { view: home, dock: false, cinematic: 'overview', cameraSeconds: .85, subtitleMs: 900, subtitle: true } as const
   const stages: (Omit<TourScene, 'title' | 'text' | 'annotation'> & { annotation?: Omit<TourAnnotation, 'label'> })[] = [
     { view: home, dock: false, cinematic: 'opening', cameraSeconds: 1.55, subtitle: true },
     { ...overview, figure: 'dataset' },

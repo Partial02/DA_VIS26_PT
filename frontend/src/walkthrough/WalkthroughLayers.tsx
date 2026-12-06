@@ -22,8 +22,9 @@ function NarrationLayer({ scene }: { scene: TourScene }) {
     if (reduced) { setShown(scene); return }
     const ms = scene.subtitleMs ?? 350
     const incoming = scene === shown
+    const easing = scene.cinematic === 'overview' && !incoming ? 'ease-in' : 'ease-out'
     const animation = el.animate(incoming ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }],
-      { duration: ms * (incoming ? .6 : .4), easing: 'ease-out', fill: 'both' })
+      { duration: ms * (incoming ? .6 : .4), easing, fill: 'both' })
     if (!incoming) animation.onfinish = () => setShown(scene)
     return () => animation.cancel()
   }, [scene, shown, reduced])

@@ -1,4 +1,5 @@
 .viewport { position: absolute; inset: 48px var(--dock-space, 0px) 0 64px; touch-action: none; outline: none; transition: right .3s var(--ease); }
+[data-tour-cinematic='overview'] .viewport { transition-duration: .5s; }
 .viewport:focus-visible { border-radius: 0; outline: 1px solid #a999dc66; outline-offset: -12px; }
 .viewport canvas { cursor: grab; }
 .tourPoint { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }

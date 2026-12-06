@@ -71,8 +71,11 @@ function Experience({ route }: { route: ReturnType<typeof parseHash> }) {
     return () => { timeline.kill() }
   }, [route, reduced])
   useEffect(() => {
-    if (!changing && !document.querySelector('#partNavigation:not([hidden])')) stage.current?.querySelector<HTMLElement>('main[tabindex]')?.focus({ preventScroll: true })
-  }, [changing])
+    const content = stage.current
+    if (!content || changing || document.querySelector('#partNavigation:not([hidden])')) return
+    if (tourPage && content.contains(document.activeElement)) return
+    content.querySelector<HTMLElement>('main[tabindex]')?.focus({ preventScroll: true })
+  }, [changing, tourPage])
   return <div className="app">
     <AmbientBackground cover={false} exploring={displayed.part === 'explore'} drift={drift} />
     <WalkthroughController scenes={scenes} page={tourPage}>

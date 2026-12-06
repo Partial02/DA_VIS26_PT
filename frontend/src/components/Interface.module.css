@@ -22,6 +22,7 @@
 .tourChapters > ol { margin-left: 12px; padding-bottom: 4px; border-bottom: 0; }
 .chapterNav a[aria-current], .chapterNav a:hover { background: #a999dc14; }
 .explorer { width: 100%; height: 100%; min-height: 0; position: relative; overflow: hidden; }
+.explorer[data-tour]:focus { outline: none; }
 .explorer { --dock-space: 0px; }
 .explorer[data-dock='true'] { --dock-space: calc(var(--dock-width, 360px) + 28px); }
 .explorer :global(.outlinedButton) { border-radius: 12px; }
@@ -377,6 +378,7 @@
 
 /* Keep tour captions clear of the open utility panel on short and narrow stages. */
 .explorer[data-tour][data-panel] .utilityPanel { max-height: calc(100% - 292px); }
+.explorer[data-tour] .leftTools button { border-radius: 50%; }
 @media (max-width: 900px) {
   .explorer[data-tour][data-dock='true'] .rightDockBody { overflow-y: auto; }
   .explorer[data-tour][data-dock='true'] .rightDockBody > .trackDock { flex: 0 0 auto; }
@@ -391,7 +393,7 @@
   .explorer[data-tour] .miniMapHeader { gap: 3px; padding: 3px 6px; }
   .explorer[data-tour] .miniMapHeader .panelTitle { gap: 3px; word-break: keep-all; }
   .explorer[data-tour][data-dock='true'] .leftTools { left: 8px; top: 132px; transform: none; }
-  .explorer[data-tour][data-dock='true'] .leftTools button { width: 29px; height: 27px; }
+  .explorer[data-tour][data-dock='true'] .leftTools button { width: 28px; height: 28px; }
   .explorer[data-tour] .worldHeading { top: 77px; }
 }
 
