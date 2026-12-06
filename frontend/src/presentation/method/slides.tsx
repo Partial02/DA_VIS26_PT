@@ -1,8 +1,7 @@
-import { useMemo, useState } from 'react'
+import { createContext, useContext, useMemo, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { useExperience } from '../../state/ExperienceContext'
 import { SessionGlyph } from '../../components/SessionGlyph'
-import { LiquidGlass } from '../../components/LiquidGlass'
 import type { Catalog } from '../../domain/catalog'
 import {
   ARTIST_PENALTY, CORE_WEIGHT, CROSS_GENRE, EXPLORE_BONUS, GENRE_FLOOR, SHRINKAGE, SIZE_WEIGHT, TRACK_WEIGHTS,
@@ -13,13 +12,26 @@ import styles from './Method.module.css'
 
 // ---------------------------------------------------------------- shared pieces
 
-export function Slide({ title, lede, children, wide }: { title: ReactNode; lede?: ReactNode; children?: ReactNode; wide?: boolean }) {
+/** Page number and name of the slide on screen, shown in its window's title bar. */
+export const SlideMeta = createContext({ page: 0, name: '' })
+
+/** Copy beside a system window, as in the Appendix: square panel, title bar with dots, page and name, and the slide's own buttons. */
+export function Slide({ title, lede, children, wide, tools }: { title: ReactNode; lede?: ReactNode; children?: ReactNode; wide?: boolean; tools?: ReactNode }) {
+  const { page, name } = useContext(SlideMeta)
   return <div className={styles.layout} data-wide={wide || undefined}>
     <section className={styles.copy}>
+      <p className={styles.kicker}>PART 3 · {String(page).padStart(2, '0')} {name}</p>
       <h1>{title}</h1>
       {lede && <div className={styles.lede}>{lede}</div>}
     </section>
-    {children && <LiquidGlass as="section" strength={.25} className={styles.figure}>{children}</LiquidGlass>}
+    {children && <section className={styles.window} aria-label={name}>
+      <div className={styles.titlebar}>
+        <span className={styles.dots} aria-hidden="true"><i /><i /><i /></span>
+        <span className={styles.windowName}><span>PART 3 · {String(page).padStart(2, '0')}</span>{name}</span>
+        {tools && <span className={styles.tools}>{tools}</span>}
+      </div>
+      <div className={styles.figure}>{children}</div>
+    </section>}
   </div>
 }
 
@@ -43,8 +55,7 @@ export function overallRates(index: CategoryIndex): number[] {
 export function MethodCover() {
   return <div className={styles.cover}>
     <p className={styles.eyebrow}>PART 3</p>
-    <h1>별 지도 뒤의<br /><em>계산.</em></h1>
-    <p className={styles.coverLede}>방금 탐색한 음악 우주가 어떤 데이터로, 어떤 규칙으로 추천하고, 어떻게 화면이 되는지 순서대로 살펴봅니다.</p>
+    <h1 lang="en">Behind<br /><em>INNER<span className={styles.slashes}>//</span>VERSE.</em></h1>
     <ol className={styles.coverList}>
       <li><span>01</span>사용한 데이터셋</li>
       <li><span>02</span>추천 알고리즘</li>
@@ -58,7 +69,7 @@ export function MethodCover() {
 export function DatasetOverview() {
   const { catalog } = useModel()
   return <Slide title={<>MTG-Jamendo,<br />태그가 달린 {catalog.tracks.length.toLocaleString()}곡</>} lede={<>
-    <p>Jamendo의 CC 라이선스 음원에 장르·세부장르·악기 태그를 붙인 <strong>MTG-Jamendo</strong> 데이터셋을 정리한 CSV 한 장이 출발점입니다.</p>
+    <p>Jamendo의 CC 라이선스 음원에 장르·세부장르·악기 태그를 붙인 <strong>MTG-Jamendo</strong><br />데이터셋을 정리한 CSV 한 장이 출발점입니다.</p>
     <ul>
       <li>곡마다 <b>대장르 1개</b>, <b>세부장르 여러 개</b>, <b>악기 여러 개</b></li>
       <li><code>TRACK_ID</code>로 Jamendo에서 실제 음원을 불러와 재생</li>
@@ -105,8 +116,8 @@ export function DatasetSessions() {
   const ambient = genres.find(genre => genre.id === 'ambient-new-age') ?? genres[0]
   const synth = sessions.findIndex(session => session.key === 'synth')
   const example = categories.find(category => category.genreId === ambient.id && category.session === synth)
-  return <Slide wide title={<>악기 {new Set(categories.flatMap(c => c.instruments)).size}개를<br />세션 {sessions.length}개로 묶기</>} lede={<>
-    <p>악기 태그는 너무 잘게 나뉘어 있어서(예: Pad·Synthesizer·Vocoder) 비슷한 역할끼리 <b>세션</b>으로 묶었습니다. 장르 {genres.length}개 × 세션 {sessions.length}개 중 실제로 존재하는 <b>{categories.length}칸</b>이 추천의 입력이 됩니다.</p>
+  return <Slide title={<>악기 {new Set(categories.flatMap(c => c.instruments)).size}개를<br />세션 {sessions.length}개로 묶기</>} lede={<>
+    <p>악기 태그는 너무 잘게 나뉘어 있어서(예: Pad·Synthesizer·Vocoder)<br />비슷한 역할끼리 <b>세션</b>으로 묶었습니다.<br />장르 {genres.length}개 × 세션 {sessions.length}개 중 실제로 존재하는 <b>{categories.length}칸</b>이 추천의 입력이 됩니다.</p>
     <dl className={styles.definitions}>
       <div><dt>family_rate</dt><dd>그 장르 곡 중 이 세션을 쓰는 곡의 비율</dd></div>
       <div><dt>lift</dt><dd>family_rate ÷ 전체 곡에서의 비율. 1보다 크면 그 장르의 특징</dd></div>
@@ -143,13 +154,12 @@ export function AlgorithmTable() {
   return <Slide wide title={<>고른 칸으로<br />146개 세부장르 채점</>} lede={<>
     <p>사용자는 <b>장르색 × 세션 무늬</b> 칸을 고릅니다. 고른 칸 집합 하나로 모든 세부장르의 점수를 계산하고, 높은 순으로 추천합니다.</p>
     <p className={styles.note}>칸을 눌러 직접 바꿔 보세요. 칸 색이 진할수록 그 장르에서 자주 쓰는 세션입니다.</p>
-    <div className={styles.actions}>
-      <button type="button" className="outlinedButton" onClick={() => setSelection(defaultSelection(index))}>예시로 되돌리기</button>
-      <button type="button" className="outlinedButton" onClick={() => setSelection([])} disabled={!selection.length}>비우기</button>
-    </div>
+  </>} tools={<>
+    <button type="button" className={styles.tool} onClick={() => setSelection(defaultSelection(index))}>예시로 되돌리기</button>
+    <button type="button" className={styles.tool} onClick={() => setSelection([])} disabled={!selection.length}>비우기</button>
   </>}>
     <div className={styles.tableDemo} data-no-advance>
-      <div className={styles.heatmap} style={{ gridTemplateColumns: `minmax(120px, 11.5em) repeat(${sessions.length}, minmax(var(--session-column-min, 0px), 1fr))` }} role="grid" aria-label="장르 × 세션 선택표">
+      <div className={styles.heatmap} style={{ gridTemplateColumns: `minmax(150px, 14em) repeat(${sessions.length}, minmax(var(--session-column-min, 0px), 1fr))` }} role="grid" aria-label="장르 × 세션 선택표">
         <span />
         {sessions.map(session => <span key={session.key} className={styles.columnHead} title={session.name}><SessionGlyph session={session.key} size={14} /><small>{session.name}</small></span>)}
         {genres.map(genre => <div key={genre.id} role="row" className={styles.heatRow}>
@@ -203,7 +213,7 @@ export function AlgorithmFormula() {
     ['③ 보정', <>× focus × explore</>, <>focus = {GENRE_FLOOR} + {(1 - GENRE_FLOOR).toFixed(2)}×(고른 칸 중 같은 장르 비율), 안 가 본 장르는 ×{EXPLORE_BONUS}.</>],
     ['④ 최종', <>({CORE_WEIGHT}·core + {SIZE_WEIGHT}·size) × focus × explore</>, <>size = 곡 수의 로그 비율. 규모는 작은 비중으로만 반영합니다.</>],
   ]
-  return <Slide wide title={<>점수 = <em>적합도</em><br />× 작은 보정</>} lede={<ol className={styles.steps}>{steps.map(([label, formula, text]) => <li key={label}>
+  return <Slide wide title={<>점수 = <em>적합도</em> × 작은 보정</>} lede={<ol className={styles.steps}>{steps.map(([label, formula, text]) => <li key={label}>
     <span className={styles.stepLabel}>{label}</span><code>{formula}</code><p>{text}</p>
   </li>)}</ol>}>
     <figure className={styles.panel}>

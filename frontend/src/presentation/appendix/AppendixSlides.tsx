@@ -20,6 +20,16 @@ export const appendixSlides: { no?: string; title: string }[] = [
 
 const source = 'innerverse-appendix'
 
+/** The slides paint their own starfield; inside the app, hide it so Part 3's falling-star background carries on behind them. */
+function seeThrough(frame: HTMLIFrameElement | null) {
+  const page = frame?.contentDocument
+  if (!page || page.getElementById('app-background')) return
+  const style = page.createElement('style')
+  style.id = 'app-background'
+  style.textContent = 'html, body { background: transparent !important; } .ambient { display: none !important; }'
+  page.head.append(style)
+}
+
 export function AppendixSlides({ slide }: { slide: number }) {
   const frame = useRef<HTMLIFrameElement>(null)
   // The address is read once: later changes go in as messages, so the page (and its live Part 1 window) is not reloaded.
@@ -48,6 +58,7 @@ export function AppendixSlides({ slide }: { slide: number }) {
   }, [])
   return <main tabIndex={-1} className={styles.stage} aria-label="Appendix · Part 1 시각화" onFocus={() => frame.current?.focus()}>
     <iframe ref={frame} className={styles.frame} src={src} title="Appendix · Part 1 시각화 슬라이드" onLoad={() => {
+      seeThrough(frame.current)
       if (!document.querySelector('#partNavigation:not([hidden])')) frame.current?.focus()
     }} />
   </main>

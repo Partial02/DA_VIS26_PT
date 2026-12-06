@@ -137,7 +137,7 @@ export function SystemLimits() {
       ours: <>방문 기록은 한 세션에만 남고 새로고침하면 사라져, 탐색이 취향을 실제로 넓히는지 장기적으로 볼 수 없습니다.</>,
       cite: <>Porcaro, Gómez &amp; Castillo, ACM TORS 2024</> },
   ]
-  return <Slide wide title={<>음악 추천의<br /><em>한계</em>와 우리 시스템</>} lede={<p>최근 음악 추천 연구가 지적하는 한계를 기준으로, 이 프로토타입이 <b>무엇을 다뤘고 무엇은 남겨 두었는지</b> 정리합니다.</p>}>
+  return <Slide wide title={<>음악 추천의<br /><em>한계</em>와 우리 시스템</>} lede={<p>최근 음악 추천 연구가 지적하는 한계를 기준으로,<br />이 프로토타입이 <b>무엇을 다뤘고 무엇은 남겨 두었는지</b> 정리합니다.</p>}>
     <ul className={styles.limits}>{items.map(item => <li key={item.title}>
       <strong>{item.title}</strong>
       <p>{item.text}</p>

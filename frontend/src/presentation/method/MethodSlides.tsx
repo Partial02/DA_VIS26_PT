@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ComponentType } from 'react'
-import { AlgorithmFormula, AlgorithmPlaylist, AlgorithmTable, DatasetOverview, DatasetSessions, MethodCover } from './slides'
+import { AlgorithmFormula, AlgorithmPlaylist, AlgorithmTable, DatasetOverview, DatasetSessions, MethodCover, SlideMeta } from './slides'
 import { SystemAudio, SystemColors, SystemLimits } from './systemSlides'
 import { Icon } from '../../components/Icon'
 import { SlideProgress } from '../SlideProgress'
@@ -96,7 +96,7 @@ export function MethodSlides({ slide }: { slide: number }) {
       if (Math.abs(distance) > 45) move(distance < 0 ? 1 : -1)
     }}>
     {section >= 0 && <p className={styles.sectionMark}><span>{String(section + 1).padStart(2, '0')}</span>{methodSections[section].title}</p>}
-    <div key={current} className={styles.slide}><Slide /></div>
+    <div key={current} className={styles.slide}><SlideMeta.Provider value={{ page: current + 1, name: methodSlides[current].title }}><Slide /></SlideMeta.Provider></div>
     <SlideProgress part={3} page={current + 1} total={methodSlides.length} />
     {current === methodSlides.length - 1 && <a href="#/appendix" className={styles.appendixLink}>Appendix <Icon name="arrow" /></a>}
     <span className="srOnly" role="status" aria-live="polite">{methodSlides[current].title}</span>
