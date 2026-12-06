@@ -153,13 +153,13 @@
   .year[aria-pressed="true"] strong { color: #a7ffe1; }
 
   .hero .revenue-view-controls { display:flex; flex-wrap:wrap; gap:9px; margin-top:20px; max-width:330px; position:relative; z-index:5; pointer-events:auto; }
-  .hero .liquid-glass { position:relative; overflow:hidden; min-height:42px; padding:10px 15px; border:1px solid #e5efff4d; border-radius:24px; color:#edf5f4; font:13px/1.3 var(--sans); cursor:pointer; background:linear-gradient(135deg,#e6f2ff20,#c7d6ee08 55%,#a493d412); backdrop-filter:blur(18px) saturate(155%); -webkit-backdrop-filter:blur(18px) saturate(155%); box-shadow:inset 0 1px 1px #fff5,inset 0 -1px 1px #0005,0 5px 20px #0003; transition:background .2s,border-color .2s,transform .2s; }
-  .hero .liquid-glass::before { content:""; position:absolute; inset:0 0 50%; border-radius:inherit; background:linear-gradient(#ffffff18,transparent); pointer-events:none; }
-  .hero .liquid-glass:hover, .hero .liquid-glass:focus-visible { border-color:#b7a0e4; background:linear-gradient(135deg,#dcefff22,#a493d410); }
-  .hero .liquid-glass[aria-pressed="true"], .hero .liquid-glass:active {
+  :is(.hero,.market-section) .liquid-glass { position:relative; overflow:hidden; min-height:42px; padding:10px 15px; border:1px solid #e5efff4d; border-radius:24px; color:#edf5f4; font:13px/1.3 var(--sans); cursor:pointer; background:linear-gradient(135deg,#e6f2ff20,#c7d6ee08 55%,#a493d412); backdrop-filter:blur(18px) saturate(155%); -webkit-backdrop-filter:blur(18px) saturate(155%); box-shadow:inset 0 1px 1px #fff5,inset 0 -1px 1px #0005,0 5px 20px #0003; transition:background .2s,border-color .2s,transform .2s; }
+  :is(.hero,.market-section) .liquid-glass::before { content:""; position:absolute; inset:0 0 50%; border-radius:inherit; background:linear-gradient(#ffffff18,transparent); pointer-events:none; }
+  :is(.hero,.market-section) .liquid-glass:hover, :is(.hero,.market-section) .liquid-glass:focus-visible { border-color:#b7a0e4; background:linear-gradient(135deg,#dcefff22,#a493d410); }
+  :is(.hero,.market-section) .liquid-glass[aria-pressed="true"], :is(.hero,.market-section) .liquid-glass:active {
     border-color:#b7a0e4; background:linear-gradient(135deg,#dbcdff29,#a493d41b);
   }
-  .hero .liquid-glass:active { transform:translateY(1px); }
+  :is(.hero,.market-section) .liquid-glass:active { transform:translateY(1px); }
   .revenue-composition-legend { display:flex; gap:15px; color:var(--muted); font-size:12px; margin:12px 0 0; }
   .revenue-composition-legend[hidden],.revenue-stream-detail[hidden],.revenue-line-panel[hidden] { display:none; }
   .revenue-composition-legend span::before { content:""; display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:6px; background:#C6DCFF; }
@@ -2108,7 +2108,7 @@
         
       </div>
     </div>
-  <p class="scene-source" id="source"><a href="#ref-ifpi-2026">출처 · IFPI (2026)</a></p></section>
+  <p class="scene-source" id="source"><a href="#ref-ifpi-2026">출처 · IFPI Global Music Report 2026</a></p></section>
 
 
     <canvas class="story-particles" aria-hidden="true"></canvas>
@@ -2120,6 +2120,29 @@
           <p class="eyebrow">2025 Market growth</p>
           <h1 id="market-title">Recorded music<br><span>market growth</span></h1>
           <p class="subtitle">세계 음반 산업의 국가별 매출 성장률</p>
+          <div class="market-view-controls" role="group" aria-label="성장률 차트 보기" hidden>
+            <button class="liquid-glass market-compare-toggle" type="button" aria-pressed="false" aria-expanded="false" aria-controls="market-comparison"><span>전체 막대 차트</span></button>
+          </div>
+        <aside class="market-comparison" id="market-comparison" aria-labelledby="market-comparison-title">
+            <div class="market-comparison-header">
+              <h2 id="market-comparison-title">2025년 전년 대비 매출 성장률</h2>
+              <button class="market-clear" type="button" disabled>선택 해제</button>
+            </div>
+            <ol class="market-ranking">
+              <li><button type="button" data-market-row="CN" aria-pressed="false"><span>중국</span><span class="market-bar" aria-hidden="true"><i style="width:100.0000%"></i></span><b>+20.1%</b></button></li>
+              <li><button type="button" data-market-row="BR" aria-pressed="false"><span>브라질</span><span class="market-bar" aria-hidden="true"><i style="width:70.1493%"></i></span><b>+14.1%</b></button></li>
+              <li><button type="button" data-market-row="MX" aria-pressed="false"><span>멕시코</span><span class="market-bar" aria-hidden="true"><i style="width:66.1692%"></i></span><b>+13.3%</b></button></li>
+              <li><button type="button" data-market-row="ZA" aria-pressed="false"><span>남아프리카공화국</span><span class="market-bar" aria-hidden="true"><i style="width:64.1791%"></i></span><b>+12.9%</b></button></li>
+              <li><button type="button" data-market-row="JP" aria-pressed="false"><span>일본</span><span class="market-bar" aria-hidden="true"><i style="width:44.2786%"></i></span><b>+8.9%</b></button></li>
+              <li><button type="button" data-market-row="CA" aria-pressed="false"><span>캐나다</span><span class="market-bar" aria-hidden="true"><i style="width:27.8607%"></i></span><b>+5.6%</b></button></li>
+              <li><button type="button" data-market-row="GB" aria-pressed="false"><span>영국</span><span class="market-bar" aria-hidden="true"><i style="width:23.8806%"></i></span><b>+4.8%</b></button></li>
+              <li><button type="button" data-market-row="FR" aria-pressed="false"><span>프랑스</span><span class="market-bar" aria-hidden="true"><i style="width:18.4080%"></i></span><b>+3.7%</b></button></li>
+              <li><button type="button" data-market-row="US" aria-pressed="false"><span>미국</span><span class="market-bar" aria-hidden="true"><i style="width:16.4179%"></i></span><b>+3.3%</b></button></li>
+              <li><button type="button" data-market-row="NZ" aria-pressed="false"><span>뉴질랜드</span><span class="market-bar" aria-hidden="true"><i style="width:14.9254%"></i></span><b>+3.0%</b></button></li>
+              <li><button type="button" data-market-row="DE" aria-pressed="false"><span>독일</span><span class="market-bar" aria-hidden="true"><i style="width:8.4577%"></i></span><b>+1.7%</b></button></li>
+              <li><button type="button" data-market-row="AU" aria-pressed="false"><span>호주</span><span class="market-bar" aria-hidden="true"><i style="width:5.9701%"></i></span><b>+1.2%</b></button></li>
+            </ol>
+          </aside>
         </div>
       </header>
       <div class="market-board">
@@ -2127,7 +2150,7 @@
           <figcaption class="sr-only" id="market-map-caption">2025년 국가별 성장률 버블맵. 반구 밑면의 원 면적은 국가별 전년 대비 매출 성장률에 비례합니다. 반구를 클릭해 기준 국가를 고정하고 다른 국가를 가리키면 성장률 차이를 확인할 수 있습니다.</figcaption>
           <canvas aria-hidden="true"></canvas>
           <div class="market-markers" role="group" aria-label="지도상의 국가"></div>
-          <noscript><p class="market-tools-placeholder">아래의 국가 비교 목록에서 성장률을 확인할 수 있습니다.</p></noscript>
+          <noscript><p class="market-tools-placeholder">전체 막대 차트에서 성장률을 확인할 수 있습니다.</p></noscript>
         </figure>
       </div>
       <div class="market-tooltip" aria-hidden="true" hidden></div>
@@ -2141,40 +2164,14 @@
           </ul>
         </div>
         <div class="market-notes">
-        <p class="market-scroll-note" aria-hidden="true">스크롤로 성장률 보기 ↓</p>
-        <div class="market-controls" hidden>
-          <button class="market-compare-toggle" type="button" aria-expanded="false" aria-controls="market-comparison">
-            <span>국가 비교</span>
-          </button>
-        </div>
         <a class="story-next market-next" href="#catalog-position" hidden>곡·장르 수 보기 <span aria-hidden="true">↓</span></a>
         
         </div>
         <p class="sr-only" id="market-announcement" aria-live="polite"></p>
       </footer>
-        <aside class="market-comparison" id="market-comparison" aria-labelledby="market-comparison-title">
-          <div class="market-comparison-header">
-            <h2 id="market-comparison-title">국가 비교</h2>
-            <button class="market-clear" type="button" disabled>선택 해제</button>
-          </div>
-          <p>2025년 전년 대비 매출 성장률</p>
-          <ol class="market-ranking">
-            <li><button type="button" data-market-row="CN" aria-pressed="false"><span>중국</span><span class="market-bar" aria-hidden="true"><i style="width:100.0000%"></i></span><b>+20.1%</b></button></li>
-            <li><button type="button" data-market-row="BR" aria-pressed="false"><span>브라질</span><span class="market-bar" aria-hidden="true"><i style="width:70.1493%"></i></span><b>+14.1%</b></button></li>
-            <li><button type="button" data-market-row="MX" aria-pressed="false"><span>멕시코</span><span class="market-bar" aria-hidden="true"><i style="width:66.1692%"></i></span><b>+13.3%</b></button></li>
-            <li><button type="button" data-market-row="ZA" aria-pressed="false"><span>남아프리카공화국</span><span class="market-bar" aria-hidden="true"><i style="width:64.1791%"></i></span><b>+12.9%</b></button></li>
-            <li><button type="button" data-market-row="JP" aria-pressed="false"><span>일본</span><span class="market-bar" aria-hidden="true"><i style="width:44.2786%"></i></span><b>+8.9%</b></button></li>
-            <li><button type="button" data-market-row="CA" aria-pressed="false"><span>캐나다</span><span class="market-bar" aria-hidden="true"><i style="width:27.8607%"></i></span><b>+5.6%</b></button></li>
-            <li><button type="button" data-market-row="GB" aria-pressed="false"><span>영국</span><span class="market-bar" aria-hidden="true"><i style="width:23.8806%"></i></span><b>+4.8%</b></button></li>
-            <li><button type="button" data-market-row="FR" aria-pressed="false"><span>프랑스</span><span class="market-bar" aria-hidden="true"><i style="width:18.4080%"></i></span><b>+3.7%</b></button></li>
-            <li><button type="button" data-market-row="US" aria-pressed="false"><span>미국</span><span class="market-bar" aria-hidden="true"><i style="width:16.4179%"></i></span><b>+3.3%</b></button></li>
-            <li><button type="button" data-market-row="NZ" aria-pressed="false"><span>뉴질랜드</span><span class="market-bar" aria-hidden="true"><i style="width:14.9254%"></i></span><b>+3.0%</b></button></li>
-            <li><button type="button" data-market-row="DE" aria-pressed="false"><span>독일</span><span class="market-bar" aria-hidden="true"><i style="width:8.4577%"></i></span><b>+1.7%</b></button></li>
-            <li><button type="button" data-market-row="AU" aria-pressed="false"><span>호주</span><span class="market-bar" aria-hidden="true"><i style="width:5.9701%"></i></span><b>+1.2%</b></button></li>
-          </ol>
-        </aside>
+
     </div>
-  <p class="scene-source market-source"><a href="#ref-ifpi-2026">출처 · IFPI (2026)</a></p></section>
+  <p class="scene-source market-source"><a href="#ref-ifpi-2026">출처 · IFPI Global Music Report 2026</a></p></section>
 
 
     <section id="catalog-scene" class="catalog-scene" inert aria-labelledby="catalog-title">
@@ -2223,7 +2220,7 @@
         <p><span id="orbit-instruction">스크롤로 시야 회전</span> <span id="bearing">0° / 360°</span></p>
         <div class="dial" aria-hidden="true"></div>
       </div>
-    <p class="scene-source" id="catalog-source">출처 · Luminate 연말 보고서</p></section>
+    <p class="scene-source" id="catalog-source">출처 · Luminate 연말 보고서(2022–2025)</p></section>
 
     <section class="hex-story" id="hex-overview" inert aria-labelledby="hex-title">
 <div class="hex-scene saturn-scene" id="distribution-scene">
@@ -2242,7 +2239,7 @@
 <footer><p>띠 위에 마우스를 올려 확인 · 드래그하여 회전</p>
 <div class="tools"><a href="#recommendation-position">추천의 한계 보기 ↓</a><button type="button" id="distribution-reset">시점 초기화</button><button type="button" id="distribution-motion">모션 정지</button></div>
 </footer><p class="sr-only" id="distribution-status" role="status" aria-live="polite"></p></div>
-<p class="scene-source" id="distribution-source">출처 · Luminate (2026)</p></section>
+<p class="scene-source" id="distribution-source">출처 · Luminate 2025 연말 보고서(2026)</p></section>
   <article class="tunnel-discovery" id="tunnel-discovery" aria-hidden="true">
     <header>
       <p class="eyebrow" lang="en">05 / RECOMMENDATION</p>
@@ -2313,7 +2310,7 @@
   
   <p class="takeaway">따라서 익숙한 취향 밖의 음악을 스스로 탐색할 수 있는 도구가 필요하다.</p>
 </article>
-<div class="page6-corner"><a class="data-button" href="#data">데이터와 출처 ↗</a></div>
+<div class="page6-corner"><p class="scene-source">출처 · MTG-Jamendo 4,961곡 데이터 활용</p><a class="data-button" href="#data">데이터와 출처 ↗</a></div>
 <div class="page7-ask" role="dialog" aria-labelledby="page7-question" aria-hidden="true" lang="en">
   <div class="sys">
     <div class="sys-bar"><span>Navigation</span><span class="sys-status"><i></i>Ready</span></div>
@@ -3920,13 +3917,12 @@
   const section = document.getElementById('markets');
   const frame = section.querySelector('.market-frame');
   const canvas = frame.querySelector('canvas');
-  const scrollNote = section.querySelector('.market-scroll-note');
   const context = canvas.getContext('2d');
   const layer = section.querySelector('.market-markers');
   const tooltip = section.querySelector('.market-tooltip');
   const comparison = section.querySelector('.market-comparison');
   const compareButton = section.querySelector('.market-compare-toggle');
-  const controls = section.querySelector('.market-controls');
+  const controls = section.querySelector('.market-view-controls');
   const clearButton = section.querySelector('.market-clear');
   const announcement = document.getElementById('market-announcement');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -4096,7 +4092,7 @@
   function setComparison(open) {
     comparison.hidden = !open;
     compareButton.setAttribute('aria-expanded', String(open));
-    compareButton.querySelector('span').textContent = open ? '비교 닫기' : '국가 비교';
+    compareButton.setAttribute('aria-pressed', String(open));
     requestDraw();
   }
 
@@ -4442,7 +4438,6 @@
     if (!dirty && progress === lastProgress) return;
     dirty = false;
     lastProgress = progress;
-    scrollNote.style.visibility = progress < .18 ? 'visible' : 'hidden';
     if (!activeCamera || mapNeedsResize) activeCamera = camera();
     if (mapNeedsResize) {
       tiles = projectTiles(activeCamera);
@@ -6268,7 +6263,7 @@ function part2Frame(){
 let step=0,clockAt=0,move7=0,fade7=0,burst7=0,askShown=false,leftForPart2=false,last7=0;
 function setStep(next){
   if(next===step)return;
-  step=next;leftForPart2=false;
+  step=next;leftForPart2=false;section.dataset.step=String(step);
   if(step===1&&fade7<.01)burst7=0;
   if(motion.matches){move7=fade7=step;burst7=step?lastLaunch7+3:0;draw(6.1);}
 }
@@ -6639,14 +6634,14 @@ addEventListener('keydown',event=>{
   story.paintCatalog=(...args)=>{
     paintCatalog(...args);
     const genres=!document.getElementById('genre-metric').hidden;
-    catalogSource.textContent=genres?'출처 · IFPI (2021–2023); Spotify':'출처 · Luminate 연말 보고서';
+    catalogSource.textContent=genres?'출처 · IFPI Engaging with Music(2021–2023); Spotify':'출처 · Luminate 연말 보고서(2022–2025)';
   };
   const paintHex=story.paintHex;
   const distributionSource=document.getElementById('distribution-source');
   story.paintHex=(...args)=>{
     paintHex(...args);
     distributionSource.hidden=args[4]>.4;
-    distributionSource.textContent='출처 · Luminate (2026)';
+    distributionSource.textContent='출처 · Luminate 2025 연말 보고서(2026)';
   };
   // The IFPI captions of the revenue and market scenes stay in the stage after those scenes fade;
   // hide them once the story moves past the market map so they do not sit on later pages.
@@ -6704,10 +6699,52 @@ addEventListener('keydown',event=>{
     for(let i=1;i<tops.length;i++)if(scrollY>=(tops[i-1]+tops[i])/2)page=i+1;
     const text=String(page).padStart(2,'0')+' / '+String(total).padStart(2,'0');
     if(pages.textContent!==text)pages.textContent=text;
+    progress.dataset.page=String(page);
   };
   addEventListener('scroll',sync,{passive:true});
   addEventListener('resize',sync);
   sync();
+
+  // Sources and the page number leave and return with each page's own text during transitions:
+  // each follows the on-screen opacity of its page's title.
+  const titles=()=>['#headline','#market-title','#catalog-title','#hex-title',story.staticMode?'#static-chapter-title':'#chapter-title','#page6 h1'];
+  const sources=[['#source',0],['#markets .market-source',1],['#catalog-source',2],['#distribution-source',3],['#page6 .page6-corner',5]]
+    .map(([selector,page])=>[document.querySelector(selector),page]).filter(([el])=>el);
+  const seen=el=>{
+    const box=el.getBoundingClientRect();
+    if(box.bottom<=0||box.top>=innerHeight||box.right<=0||box.left>=innerWidth)return 0;
+    let alpha=1;
+    for(let node=el;node&&node.nodeType===1;node=node.parentElement){
+      const style=getComputedStyle(node);
+      if(style.display==='none'||style.visibility==='hidden')return 0;
+      alpha*=+style.opacity;
+      if(alpha<.01)return 0;
+    }
+    return alpha;
+  };
+  let tick=0;
+  const follow=()=>{
+    requestAnimationFrame(follow);
+    if(document.hidden||(tick++&1))return;
+    const heads=titles().map(selector=>document.querySelector(selector));
+    const alpha=heads.map(head=>head?seen(head):1);
+    // The page whose title is on screen wins; between pages (no title showing) the number keeps its page and fades out.
+    let best=-1;
+    alpha.forEach((a,i)=>{if(a>.02&&(best<0||a>alpha[best]))best=i;});
+    if(best>=0){
+      const text=String(best+1).padStart(2,'0')+' / '+String(total).padStart(2,'0');
+      if(pages.textContent!==text)pages.textContent=text;
+      progress.dataset.page=String(best+1);
+    }
+    const page=+(progress.dataset.page||1);
+    progress.style.opacity=alpha[page-1].toFixed(3);
+    for(const [el,index] of sources){
+      const a=alpha[index];
+      const filter=a>.995?'':'opacity('+a.toFixed(3)+')';
+      if(el.style.filter!==filter)el.style.filter=filter;
+    }
+  };
+  requestAnimationFrame(follow);
 })();</script>
 <style id="michroma-fit">
 /* Unbounded is far wider than Helvetica Neue: smaller titles, looser tracking so letters do not touch */
@@ -6719,6 +6756,25 @@ addEventListener('keydown',event=>{
 .part-progress{position:fixed;right:var(--gutter);bottom:18px;z-index:9;display:grid;justify-items:end;gap:4px;margin:0;line-height:1;white-space:nowrap;pointer-events:none;font-family:"Instrument Sans","Noto Sans KR",sans-serif;font-weight:400;font-variant-numeric:tabular-nums;color:#8f8b9f}
 .part-progress-label{font-size:10px;letter-spacing:.15em;text-transform:uppercase}
 .part-progress-pages{font-size:12px;letter-spacing:1px}
+/* Page 1–4 bottom links removed: the scroll hints and "next" links (the arrow keys and menu move between pages). */
+.hero .story-next,.market-section .market-next,.catalog-scene .scroll-hint,.catalog-scene .chapter-link,.hex-story .tools a[href="#recommendation-position"]{display:none!important}
+.market-notes{border-top:0!important}
+/* Page 2: the country list is a full bar chart opened from a glass button under the subtitle, as on page 1,
+   and as wide as page 1's streaming-share chart. Clicking a row still pins that country on the map. */
+.market-view-controls{display:flex;gap:9px;margin-top:20px;position:relative;z-index:5;pointer-events:auto}
+.market-view-controls[hidden]{display:none}
+#markets .market-comparison{position:relative!important;inset:auto!important;width:min(24vw,340px)!important;box-sizing:border-box;max-height:none!important;overflow:visible!important;margin:12px 0 0!important;padding:10px 12px 12px!important;background:#04040bd9!important;border:1px solid #c6dcff1f!important;border-radius:10px!important;box-shadow:0 8px 28px #0006!important;-webkit-backdrop-filter:blur(10px)!important;backdrop-filter:blur(10px)!important;pointer-events:auto;z-index:6}
+/* the open chart sits above the map's hemispheres and their labels */
+.market-header:has(.market-comparison:not([hidden])){z-index:7}
+#markets .market-comparison[hidden]{display:none!important}
+#markets .market-comparison-header{margin-bottom:8px}
+#markets .market-comparison h2{font:600 12px/1.4 var(--sans);color:#e2dfef}
+#markets .market-ranking button{grid-template-columns:minmax(92px,auto) 1fr 46px;gap:8px;min-height:22px;padding:2px 4px;color:#c7c3d3;font-size:12px}
+#markets .market-ranking .market-bar{height:9px;background:#c8cad314;border-radius:0 2px 2px 0}
+#markets .market-ranking .market-bar i{background:linear-gradient(90deg,#c6dcff8c,#c6dcff);border-radius:0 2px 2px 0}
+#markets .market-ranking button[aria-pressed="true"] .market-bar i{background:#b7a0e4}
+#markets .market-ranking b{font:12px var(--mono);color:#C6DCFF}
+@media(max-width:700px){#markets .market-comparison{width:min(100%,280px)!important}}
 /* Lift the bottom row (footers, year controls, sources) by the page number's height so the number fits underneath.
    Phones keep their own compact layout without the number. */
 @media(min-width:701px){
