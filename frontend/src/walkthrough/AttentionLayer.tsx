@@ -143,9 +143,7 @@ export function AttentionLayer({ scene, ready, hasMap }: { scene: TourScene; rea
       const width = Math.max(18, bounds.width + pad * 2)
       const height = Math.max(18, bounds.height + pad * 2)
       const focus = new DOMRect(x - width / 2, y - height / 2, width, height)
-      const nav = stage.querySelector('[data-tour-controls], [data-tour-caption]')
-      const panels = Array.from(stage.querySelectorAll('#recommendationDock, #exploreTools, #miniMapDock, [data-map-open], [data-tour-obstacle]'))
-      const obstacles = nav ? [nav, ...panels] : panels
+      const obstacles = Array.from(stage.querySelectorAll('[data-tour-caption], .slideProgress, #recommendationDock, #exploreTools, #miniMapDock, [data-map-open], [data-tour-obstacle]'))
       if (spaceId && viewport) {
         const label = stage.querySelector('[data-scene-label="' + CSS.escape(spaceId) + '"]')
         if (label && getComputedStyle(label).visibility === 'visible') obstacles.push(label)

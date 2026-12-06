@@ -22,8 +22,8 @@
 }
 
 .overlay { position: absolute; inset: 0; pointer-events: none; z-index: 18; color: #fff; font-weight: 400; font-style: normal; }
-.stage { position: absolute; left: 64px; right: var(--dock-space); bottom: 0; display: grid; justify-items: center; transition: right .32s ease, bottom .32s ease; }
-.caption { position: relative; isolation: isolate; justify-items: center; display: grid; width: min(100%, 610px); padding: 14px 22px clamp(10px, 2vh, 24px); text-align: center; text-wrap: pretty; word-break: keep-all; }
+.stage { min-height: 48px; pointer-events: auto; position: absolute; left: 64px; right: var(--dock-space); bottom: 0; display: grid; justify-items: center; transition: right .32s ease, bottom .32s ease; }
+.caption { position: relative; isolation: isolate; justify-items: center; display: grid; width: min(100%, 610px); padding: 14px 22px clamp(44px, 7vh, 78px); text-align: center; text-wrap: pretty; word-break: keep-all; }
 .caption[data-tour-caption]::before { content: ''; position: absolute; z-index: -1; inset: -22px -7% 0; background: linear-gradient(0deg, #030309f5 5%, #030309eb 56%, transparent); mask-image: linear-gradient(90deg, transparent, black 14%, black 86%, transparent); }
 .copy { width: 100%; }
 .copy, .annotationGlass, .mapFigure :is(h2, h3, figcaption, caption) { font-family: 'Diphylleia', 'Noto Sans KR', serif; }
@@ -33,16 +33,6 @@
 .copy p { margin: 0; line-height: 1.55; font-size: clamp(14px, 1.12vw, 19px); white-space: pre-line; text-shadow: 0 1px 5px #000; }
 .emphasis { color: #bd9ff7; font-weight: 700; }
 [data-tour-cinematic='recap'] .copy .emphasis { color: #74b4ff; }
-.navigation { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; padding-inline: 4px; border-radius: 18px; background: #09081094; }
-.navigation button { display: inline-flex; align-items: center; justify-content: center; gap: 2px; pointer-events: auto; min-width: 36px; min-height: 32px; padding-inline: 6px; border-radius: 16px; font-size: 16px; }
-.previous svg { transform: rotate(90deg); }
-.next svg { transform: rotate(-90deg); }
-.navigation button:hover:not(:disabled) { color: white; background: #cbb8e410; }
-.divider { height: 11px; width: 1px; background: #a99db766; }
-.navigation .action { font-size: 12px; }
-.caption[data-tour-caption] .navigation { margin-top: clamp(20px, 3.4vh, 32px); }
-.caption:not([data-tour-caption]) { padding-top: 0; padding-bottom: 12px; }
-.caption:not([data-tour-caption]) .navigation { margin-top: 0; gap: 5px; }
 .attention { position: absolute; inset: 0; opacity: 0; transition: opacity .2s ease; }
 .attention[data-visible='true'] { opacity: 1; }
 .annotationPosition { --annotation-radius: 20px; position: absolute; width: max-content; max-width: min(264px, calc(100% - 24px)); }
@@ -97,12 +87,11 @@
 @media (max-width: 900px) {
   .stage { left: 0; right: 0; }
   [data-dock='true'] > .overlay .stage { bottom: calc(var(--tour-mobile-dock) + 14px); }
-  .caption { padding: 7px 16px; }
+  .caption { padding: 7px 16px 30px; }
   .annotationPosition { max-width: min(240px, calc(100% - 24px)); }
   .annotationText { font-size: 12.5px; }
   .copy p { font-size: 13px; line-height: 1.45; }
   .copy h2 { font-size: 18px; margin: 4px 0; }
-  .navigation { margin-top: 1px; }
 }
 @media (min-width: 901px) {
   [data-map='true'] > .overlay .stage { left: 198px; }
@@ -117,7 +106,6 @@
   .annotationGlass:global(.liquidGlass) { padding: 7px 11px; }
   .annotationLabel { font-size: 14px; }
   .annotationText { margin-top: 4px; line-height: 1.35; }
-  .navigation button[aria-label='Part 3로'] { font-size: 15px; }
 }
 
 [data-tour-cinematic] > .overlay .stage { left: 0; }

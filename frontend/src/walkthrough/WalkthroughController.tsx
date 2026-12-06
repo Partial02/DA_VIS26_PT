@@ -13,13 +13,13 @@ interface Walkthrough {
   count: number
   visitedRegions: string[]
   entryFrom?: Destination
-  go: (index: number, restart?: boolean) => void
+  go: (index: number) => void
 }
 const TourContext = createContext<Walkthrough | null>(null)
 export const useWalkthrough = () => useContext(TourContext)
 
 type Session = { prepared: ExperienceState[]; index: number; experience: ExperienceState; visitedRegions: string[]; entryFlight: { transition: number; from: Destination } | null }
-type Cue = { type: 'cue'; index: number; restart?: boolean } | { type: 'load'; prepared: ExperienceState[] }
+type Cue = { type: 'cue'; index: number } | { type: 'load'; prepared: ExperienceState[] }
 function startSession(prepared: ExperienceState[]): Session {
   return { prepared, index: 0, experience: prepared[0] ?? initialState, visitedRegions: [], entryFlight: null }
 }
@@ -35,7 +35,7 @@ function reduceSession(session: Session, action: Cue | Action): Session {
   if (action.type === 'cue') {
     const experience = cueScene(session.prepared[action.index], session.experience.transition + 1)
     // The scripted visits count even when the presenter advances before the camera lands.
-    const visitedRegions = action.restart ? [] : [...new Set([...session.visitedRegions, ...experience.history])]
+    const visitedRegions = [...new Set([...session.visitedRegions, ...experience.history])]
     const entering = action.index === session.index + 1 && experience.view.level === 'system'
       && (from.level === 'universe' || (from.level === 'system' && from.genreId === experience.view.genreId && from.subgenreId !== experience.view.subgenreId))
     const entryFlight = entering ? { transition: experience.transition, from } : null
@@ -69,9 +69,9 @@ export function WalkthroughController({ children, active }: { children: ReactNod
   const tour = useMemo(() => active ? ({
     entryFrom,
     index: session.index, count: scenes.length, scene: scenes[session.index], visitedRegions: session.visitedRegions,
-    go: (index: number, restart?: boolean) => {
+    go: (index: number) => {
       pendingPlayback.current = scenes[index].playTrack ? transition + 1 : null
-      dispatch({ type: 'cue', index, restart })
+      dispatch({ type: 'cue', index })
     },
   }) : null, [active, session.index, session.visitedRegions, scenes, entryFrom, transition])
   return <TourContext.Provider value={tour}>

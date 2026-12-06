@@ -3,7 +3,7 @@ import { scoredPlaylist } from '../domain/catalog.ts'
 import { experienceReducer, initialState } from '../state/reducer.ts'
 import type { Destination, ExperienceState } from '../state/reducer.ts'
 
-export const tourLayers = { attention: true, narration: true, navigation: true }
+export const tourLayers = { attention: true, narration: true }
 
 export interface TourAnnotation {
   label: string

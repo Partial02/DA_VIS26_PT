@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useReducedMotion } from '../state/useReducedMotion'
-import { Icon } from '../components/Icon'
 import { LiquidGlass } from '../components/LiquidGlass'
 import { SlideProgress } from '../presentation/SlideProgress'
 import { DatasetFigures } from '../presentation/method/slides'
@@ -33,7 +32,7 @@ function NarrationLayer({ scene }: { scene: TourScene }) {
   </div>
 }
 
-function NavigationLayer() {
+function WalkthroughFooter({ children }: { children: React.ReactNode }) {
   const { index, count, go } = useWalkthrough()!
   const last = index === count - 1
   const next = () => { if (last) location.hash = '#/method'; else go(index + 1) }
@@ -52,19 +51,18 @@ function NavigationLayer() {
     window.addEventListener('keydown', key, true)
     return () => window.removeEventListener('keydown', key, true)
   }, [index, count, go])
-  return <LiquidGlass as="nav" strength={.25} data-tour-controls className={styles.navigation} aria-label="워크스루 진행">
-    <button className={styles.previous} title="이전 장면 (←)" aria-keyshortcuts="ArrowLeft" aria-label="이전 장면" disabled={!index} onClick={() => go(index - 1)}><Icon name="chevron" size={19} /></button>
-    <button className={styles.next} title={last ? 'Part 3로 (→)' : '다음 장면 (→)'} aria-keyshortcuts="ArrowRight" aria-label={last ? 'Part 3로' : '다음 장면'} onClick={next}>
-      {last && 'Part 3로'}<Icon name="chevron" size={19} />
-    </button>
-    <span className={styles.divider} />
-    {last && <button className={styles.action} onClick={() => go(0, true)}>다시 시작</button>}
-    <button title="종료" aria-label="종료" onClick={() => { location.hash = '#/explore' }}><Icon name="close" size={16} /></button>
-  </LiquidGlass>
+  return <div className={styles.stage} onClick={event => {
+    const bounds = event.currentTarget.getBoundingClientRect()
+    if (event.clientX >= bounds.left + bounds.width / 2) next()
+    else if (index > 0) go(index - 1)
+  }}>
+    {children}
+    <SlideProgress part={2} page={index + 1} total={count} />
+  </div>
 }
 
 export function WalkthroughLayers({ ready, hasMap }: { ready: boolean; hasMap: boolean }) {
-  const { scene, index, count, entryFrom } = useWalkthrough()!
+  const { scene, index, entryFrom } = useWalkthrough()!
   const inFlight = entryFrom && !ready
   const subtitle = tourLayers.narration && scene.subtitle && (!scene.cinematic || ready) && !inFlight
   return <div className={styles.overlay} data-tour-step={index + 1} data-has-figure={scene.figure} data-panel-figure={scene.dock ? scene.figure : undefined}>
@@ -73,12 +71,9 @@ export function WalkthroughLayers({ ready, hasMap }: { ready: boolean; hasMap: b
         <RecommendationFigure topic={scene.figure} />}
     </LiquidGlass>}
     {tourLayers.attention && <AttentionLayer scene={scene} ready={ready} hasMap={hasMap} />}
-    <div className={styles.stage}><div className={styles.caption} data-tour-caption={subtitle ? true : undefined}>
-      {subtitle && <NarrationLayer scene={scene} />}
-      {tourLayers.navigation && <NavigationLayer />}
-    </div>
-      {tourLayers.navigation && <SlideProgress part={2} page={index + 1} total={count} />}
-    </div>
+    <WalkthroughFooter>
+      {subtitle && <div className={styles.caption} data-tour-caption><NarrationLayer scene={scene} /></div>}
+    </WalkthroughFooter>
     <div className="srOnly" aria-live="polite" aria-atomic="true">
       {!subtitle && !scene.figure && tourLayers.attention && scene.annotation && <>{scene.title}. {scene.annotation.label !== scene.title && `${scene.annotation.label}. `}<NarrationText text={scene.text} /></>}
     </div>
