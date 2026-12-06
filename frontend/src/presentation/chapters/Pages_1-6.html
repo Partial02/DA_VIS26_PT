@@ -2268,6 +2268,39 @@
   </article>
 </section>  </div>
 </section>
+<style id="page7-style">
+/* Page 7 shares the page 6 stage: the question that hands over to Part 2. */
+#page6 .page7-ask{position:absolute;left:calc(50% + 32px);top:calc(50% + 24px);z-index:9;transform:translate(-50%,-50%);visibility:hidden;pointer-events:none}
+#page6 .page7-ask.on{visibility:visible;pointer-events:auto}
+/* The question panel: Part 2's dark glass and colours, with the system-window type and square corners. */
+#page6 .sys{position:relative;isolation:isolate;width:min(460px,calc(100vw - 48px));border:1px solid #b8a9d544;background:#0b0a14b8;backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);box-shadow:inset 2px 4px 8px #ffffff0d,inset 0 0 4px #ffffff1f,0 10px 36px #0006;font:12px/1.5 var(--mono);color:#d9dcea;clip-path:inset(50% 50% 50% 50%)}
+#page6 .page7-ask.on .sys{animation:sys-open .75s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes sys-open{0%{clip-path:inset(50% 50% 50% 50%)}35%{clip-path:inset(calc(50% - 1px) 0 calc(50% - 1px) 0)}100%{clip-path:inset(-4px -4px -4px -4px)}}
+#page6 .sys::before,#page6 .sys::after{content:"";position:absolute;width:14px;height:14px;border:2px solid #a999dc;pointer-events:none}
+#page6 .sys::before{left:-2px;top:-2px;border-right:0;border-bottom:0}
+#page6 .sys::after{right:-2px;bottom:-2px;border-left:0;border-top:0}
+#page6 .sys-bar{display:flex;justify-content:space-between;gap:12px;padding:9px 14px;border-bottom:1px solid #b8a9d522;background:#a999dc12;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#a999dc}
+#page6 .sys-status{display:inline-flex;align-items:center;gap:6px}
+#page6 .sys-status i{width:6px;height:6px;border-radius:50%;background:#a999dc;box-shadow:0 0 6px #a999dc;animation:sys-blink 1.2s steps(2,end) infinite}
+@keyframes sys-blink{50%{opacity:.15}}
+#page6 .sys-body{display:grid;gap:14px;padding:20px 22px 22px;opacity:0}
+#page6 .page7-ask.on .sys-body{animation:sys-fade .3s ease .55s forwards}
+@keyframes sys-fade{to{opacity:1}}
+#page6 .sys-log{margin:0;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#8f8b9f}
+#page6 .sys-q{margin:0;width:0;overflow:hidden;white-space:nowrap;font:500 17px/1.4 var(--mono);color:#f7f7fb;border-right:2px solid #a999dc}
+#page6 .page7-ask.on .sys-q{animation:sys-type 1.1s steps(29,end) .75s forwards,sys-caret .9s steps(2,end) .75s infinite}
+@keyframes sys-type{to{width:29ch}}
+@keyframes sys-caret{50%{border-right-color:transparent}}
+#page6 .page7-choices{display:flex;gap:10px;margin-top:4px}
+#page6 .page7-choices button{min-width:96px;min-height:40px;padding:0 18px;border:1px solid #b8a9d544;border-radius:0;background:linear-gradient(120deg,#a999dc0d,transparent);color:#d9dcea;font:500 12px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;cursor:pointer;transition:background .2s,border-color .2s,color .2s,transform .2s}
+#page6 .page7-choices button::before{content:"[ "}
+#page6 .page7-choices button::after{content:" ]"}
+#page6 .page7-choices button:hover,#page6 .page7-choices button:focus-visible{border-color:#b8a9d57a;background:#a999dc1a;color:#fff;outline:none}
+#page6 .page7-choices button:focus-visible{outline:1px solid #b1a1d6;outline-offset:3px}
+#page6 .page7-choices button:active{background:#a999dc33;transform:translateY(1px)}
+@media(max-width:600px){#page6 .page7-ask{left:calc(50% + 28px);top:calc(50% + 40px)}#page6 .sys-q{font-size:14px}}
+@media(prefers-reduced-motion:reduce){#page6 .page7-ask.on .sys,#page6 .page7-ask.on .sys-body,#page6 .page7-ask.on .sys-q{animation:none;clip-path:none;opacity:1;width:auto}}
+</style>
 <section id="page6" aria-label="06 음악 탐색"><canvas id="page6-canvas" role="img" aria-label="은백색 별들이 구를 이루고 그 안의 파란 Experimental 성단이 천천히 밝아졌다 어두워집니다."></canvas>
 <article class="copy">
   <header><p class="eyebrow" lang="en">06 / MUSICAL DISCOVERY</p><h1 lang="en">Got musical paralysis?</h1><h2 class="lead">기존 추천은 탐색 지원에 약하다</h2></header>
@@ -2280,7 +2313,17 @@
   
   <p class="takeaway">따라서 익숙한 취향 밖의 음악을 스스로 탐색할 수 있는 도구가 필요하다.</p>
 </article>
-<div class="page6-corner"><a class="data-button" href="#data">데이터와 출처 ↗</a></div></section>
+<div class="page6-corner"><a class="data-button" href="#data">데이터와 출처 ↗</a></div>
+<div class="page7-ask" role="dialog" aria-labelledby="page7-question" aria-hidden="true" lang="en">
+  <div class="sys">
+    <div class="sys-bar"><span>Navigation</span><span class="sys-status"><i></i>Ready</span></div>
+    <div class="sys-body">
+      <p class="sys-log">4,961 tracks mapped · 15 genres lit</p>
+      <p class="sys-q" id="page7-question">Begin exploring INNER//VERSE?</p>
+      <div class="page7-choices"><button type="button" class="ask-yes">Yes</button><button type="button" class="ask-no">No</button></div>
+    </div>
+  </div>
+</div></section>
   <section class="data" id="data" aria-labelledby="data-title">
     <header class="data-header"><h2 id="data-title">데이터와 출처</h2><a class="data-return" href="#page6">← 마지막 페이지로</a></header>
     <div class="data-grid">
@@ -6137,6 +6180,209 @@ for(const net of [outer,core]){
   }
 }
 const copy=section.querySelector('.copy');
+// ── Page 7 ──────────────────────────────────────────────────────────────
+// → on page 6: the copy fades, the cloud glides to where Part 2 draws its sphere, then every genre bursts
+// the way the Experimental stars do (a flare, sparks thrown outward, links drawn in, a light that wanders
+// between the stars and a slow pulse), each in its Part 2 colour. Then the page asks whether to start exploring.
+const copy7Corner=section.querySelector('.page6-corner');
+const ask=section.querySelector('.page7-ask');
+const genreCode="lcbccnldiiiiimmmmmndbnnnnllmmmmmmmgggggggiiiiddddddddndmnnnnnnccbbbbbbbbbbbbbbbbbbbjdididnlddddlddnlddcdcnbinnnlbblfnjlldnnnnnnnnnnbbbbbbbbbbbbbbddddddddldlfkkgfccicdcgbbbbbbngllllllllllllfffffffffnnnlllllnnnfnnnnnnnnnnnnloldbbbbblllllmmmmmmmmmjggdddnnddbbbbbbbbdnnnnnnbbdnnnnnnnnnnbbbbbjcbbbnnnnbfffffffffnifnniignaannnnngnnhkkkkkkkkkkkkkkkkkkkkkkkkkkknblnnnnknaannhhhhhhhhhhhhhnnbnnllblicnflfdncncccdddlnnnnnnnnnkkkkkjlflfnfddfabnngdnkkkbnnnnnndnnnnnddfnggffndnllllllllninnnnnnnnnnnialggnggnbannlljgdddddddddddcccccccccjcinfckkffnnggnnfndnflncccccccccccccnnnnndddddnnnnnnnndddddddddddblllllllllccccbbbbnagioinglddddnnnnnnnbddbbbbbbbbbbnddddddddddnnffligclllldddddddddddddddddddddddddddddddddddddddddiiiiiinflllllmmnmmmnmmmmnaaaadjninilnlifnnnfnnnnmmmmfinnnnnccccccccccncccccclniddddiggdddddddggggggggggggggggggggggggggnlllidjiidjijijmbbbbbbbbbbbbifcnodddnnfjnndnddddlllbbfoilbnkdddddddammnnnnnnnnnnnnnnnnnnnnlllllllllllllllnlnnnninibbbdninncnnncccccbbbfffflllccccclcgnlhhhhhhhhhhhnnnnnnnnnnnnnnnnnnnnnnnbbbbbbfbbbbbbbbbllnlddddbdbdbbnnnnggmbbbbbbbbbbbaaaaliiiiggnccnnnnnnnnlbnnnnnnnnbiaffdddnnnnnbeebbbbbbcccccibbbbllccdncccglcdgbbbbbbghhhnnlnnnnnnnnnnnnnbnnikncacacadnnnnnnlllllgddddcfgcaaaaaddddngannnnnniiiiidddnnnnnnfffffffbdfllnnnnnnnnnnnnnnnnbnnnlbbbngndmnmnnnddnbbbmbdbbbnnaffdnbbbbijnennnnnnnnnbbbbbbbbbblnccccccccnnbnlllllngcmnnnnbnnffbbbabfffcccccccccccccccccccfnnnnnnffffbbnnnnniladnlnlfcbbbbbbngldhhhlclcgllbnicmmmmmmffffffffffffndnnddbbbadncnnnnnnnnnnndbdjfggngldnddbhhhhhhhhhhhhjccccfggngfgngdnbbbbbbbbbbbbbjddddddddddddaafldddlkkknnbbbbbdnoldfannanlllllllllllanjlnccccccccbkfnfffiffffffffffffflgddddllllllllllllelnfbdgccccccdgniflfnnnnndnnnniiiiiiiibnnbnlmmmmmmmmbndiinnnnnnnnnnnnnnnnnnnjnnnnnnnnnnnlfnfffffffffcoldddbflbbnbdccccccccccccccccccnnnnffffffffffllllllllllllllccccccccccbacdddddddddddgaaaaaakkbkkkkkkkkkddldniindddooooooooooldldddddddnnbjbllllllgnlnfgnnbbbbbbbbbbbbbnfcdddddddddddddjnnjjnnnbbbbbbbbbllllllllgggggggcnlbbbnnnnnnnnnnalndoooooooooooodiinllllfffnnnnnnnnnnlfnnfllllllllhaaaaaliinaoahhghdnnnnlbboaaacccccccccccaaabcllfffffffffnnnnnnnnnnnnnnbbbbbbbbbbbnibnnnlllllllgllllllllljknnnnnaffbaiifiifjbmlgllfngfllallflllolibliiiinnnniiiiidjlhiiiiiiiiiiiiccnlldllldlddldgllnddddlllddddddddddbblllllllllllllllllcldbbgdddddldcnnndnndddddddddiiiiiiiiiiicdghhhhgggbbbbbannhfbdnllldagaagggcmggcmnnnnnnnnnhllcccghhhhhhhffffffffffddddddddddkkbbbblhadaacfffffffffddcnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnlllllllllllllllllgggggggggggggggggggnnnnnnnnnnnnnnnbbbbbbbbbbbbbbbdaaaaaaallllllllllllllllnlcddddllllllllllldncddllllllllllllllllllllllllbfngcfindgnnannnangjnlooidnijnlnnlbbbbbgonlcccccccciiiidfdllfiffffddgggddddddoclllllafdnbbddclndemmkeenbbdnbfffhhhhhhhhhhhhhhhcddddddddddddddiiiiiiiiiiinknnnknmmdcchhhhhhhhhhhhhhhhhhhhhhccccbfffnfnnlfofobbdiiiiiiiiiiiihlllliiiiiiiiiiiaannannnnnaadddahbbdnnnnoooooooooooogggggggggnnllllllllllnaabaaaddddddddddfoddddffffffnnnnnnnlllllllllllggnnlnlllllllllllllnnnnnnnnnnnnnaaaaaaaaacfjnnnkkkllnlmmmmmmbddddddddddddnnnnnnfdhehhccnnnlnfffoifffgfffcckbfbnnnnccnnnoddhlllafnlllbbddddddaaddddddddddddddddddddddddddddddddddlfffffffffnnnnnnnnnnnaddddddddddddddddddddddddddddddddddddddddddddddffdbnnnnnnknkddddaddebddddnnnnnnnndddnnnnnnnnldnnnnnllndafnnnnnnnnnnnoooidolldlbbbbnnnfnlfbbbbbbbbbccffffffffffffffffffffffffffffffffffffffffffnnnnnnnnnnnnnnnnnnnnnnnnnnnnnabbcadffddddddddddnnlfllnffllndllbaddcdldlngbbbbbbndnnnnllncdbbbcfffffffdbnggggggggggdkinddfldfkfffffffffcdbldllllllllnnndinnnigiibbnfmnnngncccccfnnbnbbbnnnnnnnnnnnffnbnnnnnnjjfeibbbnndnnnnnlibfkdofnnnnnnbbbflaaniiinibllllllggfidfcllcgbbbbgbbbohhhhffffffffffffffcddlnbeiaiifflahjlbgdddddnclllgddnbbbjnbnggnnnnnfggggbnhccccgcccccccgiffginnklggflfaiiooaiilnnnnnnnnnnnnnnddddddddfgbiniiddccddcddcdddmddddddddddcddddddddddolllllllllllllllllllllllllllnnlblfnlnnlnlbblgiiallllllldbgdghmnnnnnbnnnnniggiiffnbllllllllllllflmbbbbddddddbccdccddccglllbbblfldddddnlbbfcnnldbbbfbbbbcnaalabiiiiionlilngnccbfnnnfffhofcincddaliidjobbbidddddddddddddddddddddddddddddddddddddddddbbgggccccccccccccccdanddlddndnonnnnnnnnnnnnnnddcdnnhhbcnnbnddcddhbhdddbmomdinmaknkbdkobbobkbmdannlnnngflddgiiiiiindnnnnnnnnnccdcccdcccccccddddcddddikebjjlnnnbcffffffffbcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccdddcdcdddcdccccddcdcdcddcddddddddcnnjiiiiicinifgimhhbgllagddnllllffbiijanllldldnnnbbcnglnobcccccciaiiigiicccccccccnnnnnnnnniiiiilbfncccccccclllddlllllccggcggggggbndddddddddddddiiigiiadnnnnnnnnnnnnleldffflcncccccccccdfnldfnnaonnnccclgmgliiiiiiiiiiibccccccclllllllllllllllllllllllllllllllllllllllllllkkkkkkbbgfldlggggggggfnnfgniggnggglflgclddcfddddgngggggggggbbaannnnnnbniiiiinnnnnnnnnnnnnnnnnnnnndcccallnnbfccccclclbnigfnnlbffllnldddgggggcddffddddinnfffffffggggggggagggnnnddddnnknnnndnonndaajdididddddccccccdcdddcccdddddddddcccccccccccccccccccccccccddddccddddccccccccccccdddddddddddddddddmccccccccccmcccmmmmccccmcjmcmcmmmmmmmmcmmmmmccmmmmmcccccccccmccmcccmmccmmmccccmccmccmmccmmmmcccmcmmmbccccccccccccccccccccccccccccccccccccccddddmmmmmlbbc";
+const genreMeta=[["Ambient / New Age", "#bbdce1", 131], ["Classical", "#e5dec9", 452], ["Easy Listening / Chill", "#9ee8d3", 584], ["Electronic", "#80c8f6", 795], ["Experimental", "#a5cbeb", 13], ["Folk / Country", "#d3cd90", 373], ["Funk / Soul / R&B", "#d3baef", 248], ["Hip-Hop", "#a1d4a9", 119], ["Jazz", "#a7c7b9", 254], ["Latin", "#ebb79c", 40], ["Metal", "#d4cada", 85], ["Pop", "#eeb1c9", 621], ["Reggae / Caribbean", "#dceeb6", 131], ["Rock", "#7bd9e4", 1044], ["World", "#cac6a2", 71]];
+const EXPERIMENTAL=genreMeta.findIndex(g=>g[0]==='Experimental');
+const genreCount=genreMeta.length;
+const genreRgb=genreMeta.map(g=>[1,3,5].map(k=>parseInt(g[1].slice(k,k+2),16)));
+const genreSprite=genreRgb.map(c=>sprite(c.join(','),64,.95));
+const genreOf=new Uint8Array(count);
+for(let i=0;i<count;i++)genreOf[i]=genreCode.charCodeAt(i)-97;
+let seed7=917;
+const rand7=()=>{seed7=(seed7*16807)%2147483647;return seed7/2147483647;};
+// Bursts ripple outward from the Experimental cluster.
+const launch7=new Float32Array(count);
+{
+  let far=0;const d=new Float32Array(count);
+  for(let i=0;i<count;i++){d[i]=Math.hypot(pos[i*3]-center[0],pos[i*3+1]-center[1],pos[i*3+2]-center[2]);far=Math.max(far,d[i]);}
+  for(let i=0;i<count;i++)launch7[i]=genreOf[i]===EXPERIMENTAL?-1:2.3*(d[i]/far)**.85+.3*rand7();
+}
+const lastLaunch7=Math.max(...launch7);
+// Two sparks per star, thrown out when it bursts (as the Experimental stars throw theirs).
+const sparks=[];
+for(let i=0;i<count;i++){
+  if(genreOf[i]===EXPERIMENTAL)continue;
+  for(let s=0;s<2;s++){
+    const th=rand7()*tau,ph=Math.acos(2*rand7()-1),r=.18+.3*rand7();
+    sparks.push({owner:i,dx:r*Math.sin(ph)*Math.cos(th),dy:r*Math.cos(ph),dz:r*Math.sin(ph)*Math.sin(th),v:rand7()*tau});
+  }
+}
+const m7=count+sparks.length;
+const x7=new Float32Array(m7),y7=new Float32Array(m7),d7=new Float32Array(m7),glow7=new Float32Array(count),env7=new Float32Array(count);
+// Links: each star to its two nearest stars of the same genre, and each spark to its star and its twin.
+const links7=[];
+{
+  const byGenre=Array.from({length:genreCount},()=>[]);
+  for(let i=0;i<count;i++)if(genreOf[i]!==EXPERIMENTAL)byGenre[genreOf[i]].push(i);
+  const seen=new Set();
+  for(const members of byGenre){
+    for(const a of members){
+      let best=[[Infinity,-1],[Infinity,-1]];
+      for(const b of members){
+        if(a===b)continue;
+        const dd=(pos[a*3]-pos[b*3])**2+(pos[a*3+1]-pos[b*3+1])**2+(pos[a*3+2]-pos[b*3+2])**2;
+        if(dd<best[1][0]){best[1]=[dd,b];best.sort((p,q)=>p[0]-q[0]);}
+      }
+      for(const [dd,b] of best){
+        if(b<0||dd>1.6)continue;
+        const key=a<b?a*count+b:b*count+a;
+        if(seen.has(key))continue;seen.add(key);
+        links7.push({a,b,g:genreOf[a],at:Math.max(launch7[a],launch7[b])+.29,phase:(waveOffset[a]+waveOffset[b])*.5});
+      }
+    }
+  }
+  sparks.forEach((s,j)=>{
+    const node=count+j;
+    links7.push({a:s.owner,b:node,g:genreOf[s.owner],at:launch7[s.owner]+.29,phase:waveOffset[s.owner]});
+    if(j%2)links7.push({a:node-1,b:node,g:genreOf[s.owner],at:launch7[s.owner]+.29,phase:waveOffset[s.owner]+.4});
+  });
+}
+// A small wandering light per genre, like the one that sweeps the Experimental stars.
+const lightPaths7=Array.from({length:genreCount},(_,g)=>{
+  const members=[];for(let i=0;i<count;i++)if(genreOf[i]===g)members.push(i);
+  if(g===EXPERIMENTAL||!members.length)return null;
+  const c=[0,1,2].map(k=>members.reduce((sum,i)=>sum+pos[i*3+k],0)/members.length);
+  const near=members.slice().sort((a,b)=>Math.hypot(pos[a*3]-c[0],pos[a*3+1]-c[1],pos[a*3+2]-c[2])-Math.hypot(pos[b*3]-c[0],pos[b*3+1]-c[1],pos[b*3+2]-c[2])).slice(0,9);
+  const route=[near[0]],left=new Set(near.slice(1));
+  while(left.size){const last=route[route.length-1];const next=[...left].sort((a,b)=>separation(last,a)-separation(last,b))[0];route.push(next);left.delete(next);}
+  return route;
+});
+function light7(route,t,offset){
+  const cycle=Math.max(0,(t+offset)/2),stepN=Math.floor(cycle),f=smooth(cycle-stepN);
+  const index=k=>route[Math.abs((k%(2*(route.length-1)||1))-(route.length-1))];
+  const a=index(stepN)*3,b=index(stepN+1)*3;
+  return [0,1,2].map(k=>pos[a+k]+(pos[b+k]-pos[a+k])*f);
+}
+// Where Part 2 draws its sphere: the centre of its map area, sized to fit it.
+function part2Frame(){
+  const small=width<=600,left=small?56:64,top=small?80:48;
+  const w2=width-left,h2=height-top;
+  return {x:left+w2/2,y:top+h2/2,scale:.43*Math.min(h2,w2)*34/12};
+}
+let step=0,clockAt=0,move7=0,fade7=0,burst7=0,askShown=false,leftForPart2=false,last7=0;
+function setStep(next){
+  if(next===step)return;
+  step=next;leftForPart2=false;
+  if(step===1&&fade7<.01)burst7=0;
+  if(motion.matches){move7=fade7=step;burst7=step?lastLaunch7+3:0;draw(6.1);}
+}
+function showAsk(on){
+  if(on===askShown)return;askShown=on;
+  ask.classList.toggle('on',on);ask.setAttribute('aria-hidden',String(!on));
+  if(on)ask.querySelector('.ask-yes').focus({preventScroll:true});
+}
+function goToPart2(){
+  if(leftForPart2)return;leftForPart2=true;
+  try{if(parent!==window&&/^#\/story/.test(parent.location.hash))parent.location.hash='#/explore/tour';}catch(e){}
+}
+function step7(t){
+  const dt=last7?Math.max(0,Math.min(.1,t-last7)):0;last7=t;
+  const toward=(v,target,seconds)=>target>v?Math.min(target,v+dt/seconds):Math.max(target,v-dt/seconds);
+  move7=toward(move7,step?1:0,1.4);
+  fade7=toward(fade7,step?1:0,step?.5:.8);
+  if(step&&move7>.75)burst7+=dt;
+  if(!step&&fade7<=0)burst7=0;
+  showAsk(step===1&&burst7>lastLaunch7+1.1);
+}
+ask.querySelector('.ask-yes').addEventListener('click',goToPart2);
+ask.querySelector('.ask-no').addEventListener('click',()=>{setStep(0);showAsk(false);});
+const members7=Array.from({length:genreCount},()=>[]);
+for(let i=0;i<count;i++)if(genreOf[i]!==EXPERIMENTAL)members7[genreOf[i]].push(i);
+const sparks7=Array.from({length:genreCount},()=>[]);
+sparks.forEach((sp,j)=>sparks7[genreOf[sp.owner]].push(j));
+const levels7=4,buckets7=Array.from({length:genreCount*levels7},()=>[]);
+function drawPage7(t,appear,ca,sa,ct,st,phase,unit){
+  if(fade7<=0)return;
+  const b=burst7;
+  // sparks follow their star, thrown out over .29 s at its burst
+  sparks.forEach((sp,j)=>{
+    const o=sp.owner,oj=o*3,age=Math.max(0,Math.min(1,(b-launch7[o])/.29));
+    const out=1-(1-age)**3,spark=.19*Math.sin(age*Math.PI)*(1-age),wob=.125*Math.sin(phase+sp.v);
+    const X=world[oj]+sp.dx*out+spark*Math.sin(sp.v)+wob*Math.sin(sp.v*3);
+    const Y=world[oj+1]+sp.dy*out+spark*Math.cos(sp.v)+wob*Math.cos(sp.v*2);
+    const Z=world[oj+2]+sp.dz*out+spark*Math.sin(2*sp.v);
+    const rx=X*ca+Z*sa,rz=-X*sa+Z*ca,ry=Y*ct-rz*st,zz=Y*st+rz*ct,k=scale/(34+zz),n=count+j;
+    x7[n]=anchorX+rx*k;y7[n]=anchorY-ry*k;d7[n]=Math.max(0,Math.min(1,.5-zz/24));
+  });
+  for(let i=0;i<count;i++){x7[i]=x[i];y7[i]=y[i];d7[i]=depth[i];}
+  // after the last burst, a light wanders in each genre and the whole field pulses
+  const settled=progress(b,lastLaunch7+.3,.5);
+  // Each star breathes on its own: genres keep different tempos and every star its own phase.
+  for(let i=0;i<count;i++){
+    const g=genreOf[i],tempo=.55+.09*g%.6+.25*((g*.618)%1);
+    const breath=.5+.5*Math.cos(t*Math.PI*tempo+variation[i]*1.7+.6*Math.sin(t*.37+variation[i]));
+    env7[i]=1-settled+settled*breath;
+  }
+  const envOf=n=>n<count?env7[n]:env7[sparks[n-count].owner];
+  glow7.fill(0);
+  if(settled>0){
+    const radius=scale*.024;
+    for(let g=0;g<genreCount;g++){
+      const route=lightPaths7[g];if(!route)continue;
+      const [lx,ly]=projectFocus(light7(route,b,g*.37),ca,sa,ct,st);
+      for(const i of members7[g])glow7[i]=settled*env7[i]*smooth(1-Math.hypot(x7[i]-lx,y7[i]-ly)/radius);
+    }
+  }
+  const glowOf=n=>n<count?glow7[n]:glow7[sparks[n-count].owner];
+  // links draw in, then pulse
+  for(const bucket of buckets7)bucket.length=0;
+  for(const e of links7){
+    if(b<=e.at)continue;
+    const wave=.5+.5*Math.cos(phase-e.phase);
+    const lum=(.23+.77*(envOf(e.a)+envOf(e.b))*.5)*(.85+.15*wave)*(.53+.47*Math.min(d7[e.a],d7[e.b]));
+    const level=Math.min(levels7-1,Math.round(lum*(levels7-1)));
+    if(level)buckets7[e.g*levels7+level].push(e);
+  }
+  ctx.lineWidth=.85;
+  for(let g=0;g<genreCount;g++){
+    ctx.strokeStyle=genreMeta[g][1];
+    for(let l=1;l<levels7;l++){
+      const bucket=buckets7[g*levels7+l];if(!bucket.length)continue;
+      ctx.globalAlpha=fade7*appear*l/(levels7-1)*.72;
+      ctx.beginPath();
+      for(const e of bucket){const u=Math.min(1,(b-e.at)/.17);ctx.moveTo(x7[e.a],y7[e.a]);ctx.lineTo(x7[e.a]+u*(x7[e.b]-x7[e.a]),y7[e.a]+u*(y7[e.b]-y7[e.a]));}
+      ctx.stroke();
+    }
+  }
+  if(settled>0)for(const e of links7){
+    const strength=(glowOf(e.a)+glowOf(e.b))*.5;
+    if(strength<.025)continue;
+    ctx.strokeStyle=genreMeta[e.g][1];ctx.globalAlpha=fade7*appear*strength*.24;ctx.lineWidth=1+2.4*strength;
+    ctx.beginPath();ctx.moveTo(x7[e.a],y7[e.a]);ctx.lineTo(x7[e.b],y7[e.b]);ctx.stroke();
+  }
+  // the burst itself: a flare in the genre colour that fades as the star settles
+  for(let g=0;g<genreCount;g++)for(const i of members7[g]){
+    const local=b-launch7[i];if(local<=0)continue;
+    const fade=progress(b,launch7[i],.28);if(fade>=1)continue;
+    const p=(i*2.399963)%tau,flicker=.62+.38*Math.sin(t*(2.6+p%1.7)+p*5),k=introScale[i];
+    const size=Math.min(46,(10+depth[i]*12)*k/30*(.85+.3*flicker))*(1+.27*Math.sin(fade*Math.PI))*(1-.55*fade);
+    ctx.globalAlpha=fade7*(1-fade)*(.45+.55*depth[i])*(.55+.45*flicker);
+    ctx.drawImage(genreSprite[g],x[i]-size/2,y[i]-size/2,size,size);
+  }
+  // sparks and stars, in the genre colour
+  for(let g=0;g<genreCount;g++){
+    ctx.fillStyle=genreMeta[g][1];
+    for(const j of sparks7[g]){
+      const n=count+j,o=sparks[j].owner,f=progress(b,launch7[o],.10);if(!f)continue;
+      const side=unit*1.18*(.85+.63*d7[n])*(1+.7*glow7[o]);
+      ctx.globalAlpha=fade7*appear*f*.65*(.31+.69*env7[o])*(.79+.21*d7[n]);
+      ctx.fillRect(x7[n]-side/2,y7[n]-side/2,side,side);
+    }
+    for(const i of members7[g]){
+      const f=progress(b,launch7[i],.22);if(!f)continue;
+      const side=unit*1.7*(.85+.63*depth[i])*(1+.7*glow7[i]);
+      ctx.globalAlpha=fade7*appear*f*.93*(.31+.69*env7[i])*(.79+.21*depth[i]);
+      ctx.fillRect(x[i]-side/2,y[i]-side/2,side,side);
+    }
+  }
+}
+
 function openingStars(t,appear,light,outerMix){
   ctx.fillStyle='#d9dcea';
   for(let i=0;i<count;i++){
@@ -6185,6 +6431,7 @@ function lines(net, phase, envelope, appearance, t) {
   }
 }
 function draw(t) {
+  step7(t);
   const appear=smooth((t-.2)/1.8), blueIn=smooth((t-2.2)/1.6);
   const phase=t*Math.PI; // Two-second idle loop from the reference's cycle and playback speed.
   const outerMix=progress(t,3.95,1.38), settle=progress(t,5,.8);
@@ -6195,8 +6442,18 @@ function draw(t) {
   anchorX=width*(sourceX+(destinationX-sourceX)*settle);
   const sourceScale=Math.min(width,height)*1.3;
   scale=sourceScale+(Math.min(sourceScale,(width-width*destinationX)*2.45)-sourceScale)*settle;
-  copy.style.opacity=settle;
-  copy.style.visibility=settle?'visible':'hidden';
+  anchorY=height*.52;
+  const e7=smooth(move7);
+  if(e7>0){
+    const f=part2Frame();anchorX+=(f.x-anchorX)*e7;anchorY+=(f.y-anchorY)*e7;scale+=(f.scale-scale)*e7;
+    atmosphere=ctx.createRadialGradient(anchorX,anchorY,0,anchorX,anchorY,Math.max(1,scale*.67));
+    atmosphere.addColorStop(0,'rgba(8,8,16,.9)');atmosphere.addColorStop(.75,'rgba(4,4,9,.35)');atmosphere.addColorStop(1,'rgba(2,2,5,0)');
+  }
+  const pageSix=settle*(1-fade7);
+  copy.style.opacity=pageSix;
+  copy.style.visibility=pageSix>.01?'visible':'hidden';
+  copy7Corner.style.opacity=1-fade7;
+  copy7Corner.style.visibility=fade7>.99?'hidden':'visible';
   stepHand(t);
   const yaw=viewAngle+(1-appear)*.5+Math.sin(Math.min(t,4)*.11)*.3+hand.tiltX+hand.turn;
   const pitch=-.18-hand.tiltY;
@@ -6245,7 +6502,7 @@ function draw(t) {
   }
   ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
   if(t<5.34)openingStars(t,appear,blueIn,outerMix);
-  lines(outer,phase,envelope,appear,t);
+  lines(outer,phase,envelope,appear*(1-.5*fade7),t);
   lines(core,phase,envelope,appear*blueIn,t);
   if(hand.glow>.01){
     for(const net of [outer,core]){
@@ -6281,7 +6538,8 @@ function draw(t) {
     if(type[i])continue;
     const d=depth[i],pulse=.5+.5*Math.cos(phase-waveOffset[i]);
     const side=unit*(.55+d*.94)*(onStrand[i]?1.16:.83);
-    ctx.globalAlpha=Math.min(1,outerMix*appear*(.16+.41*d)*(onStrand[i]?1:.70)*(.79+.21*pulse)*(1+1.3*bloomAt(x[i],y[i])));
+    const lit7=fade7*progress(burst7,launch7[i],.22);
+    ctx.globalAlpha=(1-lit7)*Math.min(1,outerMix*appear*(.16+.41*d)*(onStrand[i]?1:.70)*(.79+.21*pulse)*(1+1.3*bloomAt(x[i],y[i])));
     ctx.fillRect(x[i]-side/2,y[i]-side/2,side,side);
   }
   ctx.fillStyle='#A5CBEB';
@@ -6293,6 +6551,7 @@ function draw(t) {
     ctx.globalAlpha=fade*appear*blueIn*(major?.93:.65)*(.31+.69*envelope)*(.79+.21*d);
     ctx.fillRect(x[i]-side/2,y[i]-side/2,side,side);
   }
+  drawPage7(t,appear,ca,sa,ct,st,phase,unit);
   ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
 }
 function frame(time){
@@ -6337,7 +6596,7 @@ const toTunnel=()=>{
 // From a page 5 that the menu left inside the sphere, → carries on into page 6 just as the run would.
 story.advanceRecommendation=()=>story.heldInside?.()?story.enterPage6():toPage6();
 // Opened from the menu: start again from empty space, where the sphere forms.
-story.replayPage6=()=>{clock=0;prev=undefined;if(motion.matches||!active)draw(motion.matches?6.1:0);};
+story.replayPage6=()=>{clock=0;prev=undefined;step=0;move7=fade7=burst7=0;last7=0;showAsk(false);if(motion.matches||!active)draw(motion.matches?6.1:0);};
 // Called by page 5 when the camera falls into the sphere: cover the jump with a brief black veil,
 // land on page 6 and replay its opening so the universe forms from the dark.
 const veil=document.createElement('div');
@@ -6358,8 +6617,16 @@ addEventListener('keydown',event=>{
     event.target?.closest?.('input,textarea,select,[contenteditable]'))return;
  const bounds=section.getBoundingClientRect();
  if(bounds.top>innerHeight*.25||bounds.bottom<innerHeight*.5)return;
+ const formed=clock>=formedAt||motion.matches;
+ if(event.key==='ArrowRight'&&formed&&!event.repeat){
+   event.preventDefault();
+   if(step===0)setStep(1);
+   else if(askShown)goToPart2();
+   return;
+ }
  if(event.key==='ArrowLeft'){
    event.preventDefault();
+   if(step){setStep(0);showAsk(false);return;}
    toTunnel();
  }
 });
