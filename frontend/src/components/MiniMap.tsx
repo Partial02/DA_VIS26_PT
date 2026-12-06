@@ -27,7 +27,7 @@ export function MiniMap({ bounds }: { bounds: Position[] | null }) {
       <path d="M110 1v238M1 120h218" stroke="#9b87b520" strokeDasharray="2 6" strokeWidth=".5" />
       {trackDots}
       {footprint && <polygon points={footprint} clipPath="url(#miniMapBounds)" pointerEvents="none" fill="#d5c3ef05" stroke="#e2d4fa" opacity=".4" strokeWidth=".6" strokeDasharray="3 3" />}
-      {trail && <polyline points={trail} fill="none" stroke="#b4a3d7" strokeWidth=".6" opacity=".6" />}
+      {trail && <polyline data-tour-anchor="map-trail" points={trail} fill="none" stroke="#b4a3d7" strokeWidth=".6" opacity=".6" />}
       {catalog.subgenres.map(sub => {
         const [x, y] = project(sub.position)
         const active = state.view.level !== 'universe' && sub.genreId === state.view.genreId
@@ -59,7 +59,7 @@ export function MiniMap({ bounds }: { bounds: Position[] | null }) {
 /** The overview map, docked at the lower left beside the tool rail, which opens and closes it. */
 export function MiniMapDock({ bounds, onClose }: { bounds: Position[] | null; onClose: () => void }) {
   return <LiquidGlass as="section" id="miniMapDock" className={styles.miniMapDock} aria-labelledby="miniMapTitle">
-    <div className={styles.miniMapHeader}><Icon name="map" size={14} /><span id="miniMapTitle">전체 지도</span>
+    <div className={styles.miniMapHeader}><h2 id="miniMapTitle" className={styles.panelTitle}><Icon name="map" size={14} />전체 지도</h2>
       <button onClick={onClose} aria-label="전체 지도 닫기" title="전체 지도 닫기"><Icon name="close" size={14} /></button></div>
     <div className={styles.miniMapBody}><MiniMap bounds={bounds} /></div>
   </LiquidGlass>

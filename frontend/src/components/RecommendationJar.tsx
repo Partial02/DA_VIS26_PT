@@ -10,7 +10,7 @@ import { shortGenreName, useChooseRecommendation } from './StageConsole'
 import styles from './Interface.module.css'
 
 /**
- * Inside a subgenre: the best subgenre of three other genres. The filter button turns the
+ * Inside a subgenre: the best subgenre per recommended genre. The filter button turns the
  * dock itself into the genre × instrument picker (see Explore), so nothing floats apart.
  */
 export function RecommendationJar({ onPick }: { onPick: () => void }) {
@@ -19,11 +19,11 @@ export function RecommendationJar({ onPick }: { onPick: () => void }) {
   const current = state.view.level === 'system' ? state.view.subgenreId : null
   const results = useMemo(() => topGenreDestinations(rankRecommendations(catalog, state.selection, state.genreVisits)
     .filter(result => result.subgenreId !== current)), [catalog, current, state.selection, state.genreVisits])
-  return <aside className={styles.recommendation} aria-label="고른 범주로 찾은 세부장르 추천">
-    <div className={styles.recommendationHeader}><span>다음 추천{state.selection.length > 0 && <small> · {state.selection.length}칸</small>}</span>
+  return <aside data-tour-anchor="recommendations" className={styles.recommendation} aria-label="고른 범주로 찾은 세부장르 추천">
+    <div className={styles.recommendationHeader}><h3 className={styles.panelSectionTitle}><Icon name="arrow" size={14} />다음 추천{state.selection.length > 0 && <small>· {state.selection.length}칸</small>}</h3>
       <button data-pick-entry onClick={onPick} aria-label="장르 × 악기 고르기 열기" title="장르 × 악기 고르기"><Icon name="mix" size={16} /></button></div>
-    <ol className={styles.genreRecommendations}>{results.map(result => <li key={result.genreId}><NextCard result={result} onChoose={() => choose(result)} /></li>)}</ol>
-    {!results.length && <p className={styles.emptyMix}>장르와 악기를 고르면 어울리는 세부장르가 떠요.</p>}
+    {results.length > 0 && <ol className={styles.genreRecommendations}>{results.map(result =>
+      <li key={result.genreId}><NextCard result={result} onChoose={() => choose(result)} /></li>)}</ol>}
   </aside>
 }
 
@@ -40,7 +40,7 @@ function NextCard({ result, onChoose }: { result: RecommendationTarget; onChoose
     onClick={onChoose}>
     <span className={styles.cardBlobs} aria-hidden="true">{signature.map(({ weight }, i) =>
       <i key={i} style={{ ...blobPlace(i, seed), '--d': `${Math.round(36 + 40 * weight)}%`, '--o': (.16 + .24 * weight).toFixed(2) } as CSSProperties} />)}</span>
-    <span className={styles.genreGlassLabel}><strong>{subgenre.name}</strong><small>{shortGenreName(genre.name)} · {Math.round(result.score * 100)}</small></span>
+    <span className={styles.genreGlassLabel}><strong data-subgenre={subgenre.id}>{subgenre.name}</strong><small>{shortGenreName(genre.name)} · {Math.round(result.score * 100)}</small></span>
     <SignatureOrbs signature={signature} picked={picked} />
   </LiquidGlass>
 }

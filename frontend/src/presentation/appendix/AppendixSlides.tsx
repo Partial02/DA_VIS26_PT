@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import styles from './Appendix.module.css'
 
 /**
- * Appendix: Part 1 시각화의 근거. Part 3 다음, 목차에서만 들어옵니다.
+ * Appendix: Part 1 시각화의 근거. Part 3 엔딩 크레딧이나 목차에서 들어옵니다.
  * 슬라이드는 혼자서도 열리는 HTML(public/appendix/part1-visuals.html)이며, 여기서는 그 파일을 화면 가득 띄웁니다.
  * `#/appendix`가 표지, `#/appendix/<n>`이 n번째 장입니다. 그 HTML 안에서 넘긴 장은 주소에도 반영됩니다.
  */
@@ -29,6 +29,7 @@ export function AppendixSlides({ slide }: { slide: number }) {
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow || event.data?.source !== source || typeof event.data.slide !== 'number') return
+      if (!/^#\/appendix(?:\/\d+)?$/.test(location.hash)) return
       const hash = event.data.slide === 0 ? '#/appendix' : `#/appendix/${event.data.slide}`
       if (location.hash === hash) return
       history.replaceState(null, '', hash)
@@ -46,6 +47,8 @@ export function AppendixSlides({ slide }: { slide: number }) {
     return () => { window.removeEventListener('message', receive); window.removeEventListener('keydown', keydown) }
   }, [])
   return <main tabIndex={-1} className={styles.stage} aria-label="Appendix · Part 1 시각화" onFocus={() => frame.current?.focus()}>
-    <iframe ref={frame} className={styles.frame} src={src} title="Appendix · Part 1 시각화 슬라이드" onLoad={() => frame.current?.focus()} />
+    <iframe ref={frame} className={styles.frame} src={src} title="Appendix · Part 1 시각화 슬라이드" onLoad={() => {
+      if (!document.querySelector('#partNavigation:not([hidden])')) frame.current?.focus()
+    }} />
   </main>
 }

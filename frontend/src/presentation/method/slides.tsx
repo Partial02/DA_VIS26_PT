@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useExperience } from '../../state/ExperienceContext'
 import { SessionGlyph } from '../../components/SessionGlyph'
+import { LiquidGlass } from '../../components/LiquidGlass'
 import type { Catalog } from '../../domain/catalog'
 import {
   ARTIST_PENALTY, CORE_WEIGHT, CROSS_GENRE, EXPLORE_BONUS, GENRE_FLOOR, SHRINKAGE, SIZE_WEIGHT, TRACK_WEIGHTS,
@@ -18,7 +19,7 @@ export function Slide({ title, lede, children, wide }: { title: ReactNode; lede?
       <h1>{title}</h1>
       {lede && <div className={styles.lede}>{lede}</div>}
     </section>
-    {children && <section className={styles.figure}>{children}</section>}
+    {children && <LiquidGlass as="section" strength={.25} className={styles.figure}>{children}</LiquidGlass>}
   </div>
 }
 
@@ -31,7 +32,7 @@ const percent = (value: number, digits = 0) => `${(value * 100).toFixed(digits)}
 const cellFill = (color: string, rate: number) => `color-mix(in srgb, ${color} ${6 + 58 * Math.min(1, rate / .7)}%, #0b0a14)`
 
 /** Share of all tracks whose category uses each session. */
-function overallRates(index: CategoryIndex): number[] {
+export function overallRates(index: CategoryIndex): number[] {
   const counts = new Array(index.model.sessions.length).fill(0)
   for (const [, mask] of index.model.tracks) for (let s = 0; s < counts.length; s++) if (mask >> s & 1) counts[s]++
   return counts.map(count => count / index.model.tracks.length)
@@ -56,6 +57,20 @@ export function MethodCover() {
 
 export function DatasetOverview() {
   const { catalog } = useModel()
+  return <Slide title={<>MTG-Jamendo,<br />태그가 달린 {catalog.tracks.length.toLocaleString()}곡</>} lede={<>
+    <p>Jamendo의 CC 라이선스 음원에 장르·세부장르·악기 태그를 붙인 <strong>MTG-Jamendo</strong> 데이터셋을 정리한 CSV 한 장이 출발점입니다.</p>
+    <ul>
+      <li>곡마다 <b>대장르 1개</b>, <b>세부장르 여러 개</b>, <b>악기 여러 개</b></li>
+      <li><code>TRACK_ID</code>로 Jamendo에서 실제 음원을 불러와 재생</li>
+      <li>BPM·음량 같은 <b>오디오 특징은 쓰지 않고</b> 태그만 사용</li>
+    </ul>
+  </>}>
+    <DatasetFigures />
+  </Slide>
+}
+
+export function DatasetFigures() {
+  const { catalog } = useModel()
   const instruments = useMemo(() => new Set(catalog.tracks.flatMap(track => track.instruments)).size, [catalog])
   const genres = [...catalog.genres].sort((a, b) => b.trackIds.length - a.trackIds.length)
   const max = genres[0].trackIds.length
@@ -65,24 +80,17 @@ export function DatasetOverview() {
     [String(catalog.subgenres.length), '세부장르'],
     [String(instruments), '악기 태그'],
   ]
-  return <Slide title={<>MTG-Jamendo,<br />태그가 달린 {catalog.tracks.length.toLocaleString()}곡</>} lede={<>
-    <p>Jamendo의 CC 라이선스 음원에 장르·세부장르·악기 태그를 붙인 <strong>MTG-Jamendo</strong> 데이터셋을 정리한 CSV 한 장이 출발점입니다.</p>
-    <ul>
-      <li>곡마다 <b>대장르 1개</b>, <b>세부장르 여러 개</b>, <b>악기 여러 개</b></li>
-      <li><code>TRACK_ID</code>로 Jamendo에서 실제 음원을 불러와 재생</li>
-      <li>BPM·음량 같은 <b>오디오 특징은 쓰지 않고</b> 태그만 사용</li>
-    </ul>
-  </>}>
+  return <>
     <div className={styles.stats}>{stats.map(([value, label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>
     <figure className={styles.panel}>
       <figcaption>대장르별 곡 수</figcaption>
-      <div className={styles.bars} role="list">{genres.map(genre => <div key={genre.id} role="listitem" className={styles.barRow} title={`${genre.name}: ${genre.trackIds.length}곡, 세부장르 ${genre.subgenreIds.length}개`}>
+      <div className={styles.bars} role="list">{genres.map((genre, i) => <div key={genre.id} style={{ '--order': i } as CSSProperties} role="listitem" className={styles.barRow} title={`${genre.name}: ${genre.trackIds.length}곡, 세부장르 ${genre.subgenreIds.length}개`}>
         <span className={styles.barLabel}>{genre.name}</span>
         <span className={styles.barTrack}><i style={{ width: `${genre.trackIds.length / max * 100}%`, background: genre.color }} /></span>
         <span className={styles.barValue}>{genre.trackIds.length}</span>
       </div>)}</div>
     </figure>
-  </Slide>
+  </>
 }
 
 export function DatasetSessions() {
@@ -141,7 +149,7 @@ export function AlgorithmTable() {
     </div>
   </>}>
     <div className={styles.tableDemo} data-no-advance>
-      <div className={styles.heatmap} style={{ gridTemplateColumns: `minmax(120px, 11.5em) repeat(${sessions.length}, minmax(0, 1fr))` }} role="grid" aria-label="장르 × 세션 선택표">
+      <div className={styles.heatmap} style={{ gridTemplateColumns: `minmax(120px, 11.5em) repeat(${sessions.length}, minmax(var(--session-column-min, 0px), 1fr))` }} role="grid" aria-label="장르 × 세션 선택표">
         <span />
         {sessions.map(session => <span key={session.key} className={styles.columnHead} title={session.name}><SessionGlyph session={session.key} size={14} /><small>{session.name}</small></span>)}
         {genres.map(genre => <div key={genre.id} role="row" className={styles.heatRow}>
@@ -217,12 +225,20 @@ export function AlgorithmFormula() {
   </Slide>
 }
 
-export function AlgorithmPlaylist() {
+export function LengthChart() {
   const width = 520, height = 170, pad = { left: 36, right: 14, top: 14, bottom: 30 }
   const x = (seconds: number) => pad.left + seconds / 600 * (width - pad.left - pad.right)
   const y = (value: number) => pad.top + (1 - value) * (height - pad.top - pad.bottom)
   const points = Array.from({ length: 121 }, (_, i) => i * 5).map(t => `${x(t).toFixed(1)},${y(lengthFit(t)).toFixed(1)}`).join(' ')
   const ticks: [number, string][] = [[60, '1:00'], [150, '2:30'], [300, '5:00'], [540, '9:00']]
+  return <svg viewBox={`0 0 ${width} ${height}`} className={styles.lineChart} role="img" aria-label="곡 길이 적합도: 1분 이하 0, 2분 30초부터 5분까지 1, 9분 이상 0">
+    {[0, .5, 1].map(v => <g key={v}><line x1={pad.left} x2={width - pad.right} y1={y(v)} y2={y(v)} className={styles.grid} /><text x={pad.left - 8} y={y(v) + 4} textAnchor="end">{v}</text></g>)}
+    {ticks.map(([t, label]) => <text key={label} x={x(t)} y={height - 8} textAnchor="middle">{label}</text>)}
+    <polyline points={points} className={styles.line} />
+  </svg>
+}
+
+export function AlgorithmPlaylist() {
   const parts: [string, number, string][] = [
     ['match', TRACK_WEIGHTS.match, '고른 칸과 곡의 세션이 맞는 정도 (F1)'],
     ['typical', TRACK_WEIGHTS.typical, '그 세부장르다운 편성인가'],
@@ -251,11 +267,7 @@ export function AlgorithmPlaylist() {
     <div className={styles.twoUp}>
       <figure className={styles.panel}>
         <figcaption>length: 2:30–5:00이면 1</figcaption>
-        <svg viewBox={`0 0 ${width} ${height}`} className={styles.lineChart} role="img" aria-label="곡 길이 적합도: 1분 이하 0, 2분 30초부터 5분까지 1, 9분 이상 0">
-          {[0, .5, 1].map(v => <g key={v}><line x1={pad.left} x2={width - pad.right} y1={y(v)} y2={y(v)} className={styles.grid} /><text x={pad.left - 8} y={y(v) + 4} textAnchor="end">{v}</text></g>)}
-          {ticks.map(([t, label]) => <text key={label} x={x(t)} y={height - 8} textAnchor="middle">{label}</text>)}
-          <polyline points={points} className={styles.line} />
-        </svg>
+        <LengthChart />
       </figure>
       <figure className={styles.panel}>
         <figcaption>같은 아티스트는 한 곡마다 −{ARTIST_PENALTY}</figcaption>

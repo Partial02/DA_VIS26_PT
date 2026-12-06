@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import type { ReactNode } from 'react'
+import { useMemo, useState } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useExperience } from '../../state/ExperienceContext'
 import { Slide } from './slides'
 import styles from './Method.module.css'
@@ -20,6 +20,20 @@ function lab(hex: string): [number, number, number] {
 }
 
 export function SystemColors() {
+  return <Slide wide title={<>15개 장르색,<br /><em>I want hue</em>로 고르기</>} lede={<>
+    <p><b>I want hue</b>는 색상·채도·명도 범위를 정하면, 그 안에서 <b>사람 눈에 서로 가장 멀리 떨어진 색</b>을 CIELAB 공간에서 골라 주는 도구입니다.</p>
+    <ul>
+      <li>검은 우주 위에서 별빛처럼 보이도록 <b>밝은 파스텔</b> 구간에서 15색 생성</li>
+      <li><code>genre_color.csv</code> 한 곳에 저장 → 스크립트가 카탈로그·추천 모델에 일괄 적용</li>
+      <li>별·선택표·추천 카드·방문 기록이 모두 같은 장르색</li>
+    </ul>
+  </>}>
+    <GenreColorFigures />
+  </Slide>
+}
+
+export function GenreColorFigures({ interactive = false }: { interactive?: boolean }) {
+  const [activeId, setActiveId] = useState<string | null>(null)
   const { catalog } = useExperience()
   const colors = useMemo(() => catalog.genres.map(genre => ({ genre, lab: lab(genre.color) })), [catalog])
   const nearest = useMemo(() => {
@@ -30,22 +44,20 @@ export function SystemColors() {
     }
     return best
   }, [colors])
+  const active = colors.find(c => c.genre.id === activeId)
+  const closest = active && colors.filter(c => c !== active).reduce((best, c) => {
+    const distance = Math.hypot(...c.lab.map((value, i) => value - active.lab[i]))
+    return distance < best.d ? { genre: c.genre, d: distance } : best
+  }, { genre: nearest.a.genre, d: Infinity })
   const lightness = colors.map(c => c.lab[0])
+  const lightnessRange = `${Math.min(...lightness).toFixed(0)}–${Math.max(...lightness).toFixed(0)}`
   const size = 300, center = size / 2
   const reach = Math.max(10, ...colors.flatMap(c => [Math.abs(c.lab[1]), Math.abs(c.lab[2])])) * 1.15
   const scale = (size / 2 - 22) / reach
   const rings = [10, 20, 30, 40].filter(r => r < reach)
-  return <Slide wide title={<>15개 장르색,<br /><em>I want hue</em>로 고르기</>} lede={<>
-    <p><b>I want hue</b>는 색상·채도·명도 범위를 정하면, 그 안에서 <b>사람 눈에 서로 가장 멀리 떨어진 색</b>을 CIELAB 공간에서 골라 주는 도구입니다.</p>
-    <ul>
-      <li>검은 우주 위에서 별빛처럼 보이도록 <b>밝은 파스텔</b> 구간에서 15색 생성</li>
-      <li><code>genre_color.csv</code> 한 곳에 저장 → 스크립트가 카탈로그·추천 모델에 일괄 적용</li>
-      <li>별·선택표·추천 카드·방문 기록이 모두 같은 장르색</li>
-    </ul>
-  </>}>
-    <div className={styles.colorLayout}>
+  return <div className={styles.colorLayout}>
       <figure className={styles.panel}>
-        <figcaption>CIELAB a*–b* 평면 위의 15색</figcaption>
+        <figcaption>{interactive ? 'CIELAB 색 좌표' : 'CIELAB a*–b* 평면 위의 15색'}</figcaption>
         <svg viewBox={`0 0 ${size} ${size}`} className={styles.labPlot} role="img" aria-label="장르색 15개를 CIELAB a*, b* 평면에 찍은 산점도">
           <line x1={center} x2={center} y1={8} y2={size - 8} className={styles.grid} />
           <line x1={8} x2={size - 8} y1={center} y2={center} className={styles.grid} />
@@ -54,23 +66,30 @@ export function SystemColors() {
           <text x={8} y={center - 6}>−a* 초록</text>
           <text x={center + 6} y={16}>+b* 노랑</text>
           <text x={center + 6} y={size - 8}>−b* 파랑</text>
-          {colors.map(c => <circle key={c.genre.id} cx={center + c.lab[1] * scale} cy={center - c.lab[2] * scale} r={8} fill={c.genre.color} stroke="#020205" strokeWidth={2}>
+          {interactive && <circle className={styles.colorRipple} cx={center} cy={center} r={size / 3} />}
+          {colors.map((c, i) => <circle key={c.genre.id} data-active={activeId === c.genre.id || undefined}
+            style={{ '--order': i } as CSSProperties} cx={center + c.lab[1] * scale} cy={center - c.lab[2] * scale} r={8} fill={c.genre.color} stroke="#020205" strokeWidth={2}>
             <title>{`${c.genre.name} ${c.genre.color.toUpperCase()} · L* ${c.lab[0].toFixed(0)} a* ${c.lab[1].toFixed(0)} b* ${c.lab[2].toFixed(0)}`}</title>
           </circle>)}
         </svg>
-        <p className={styles.caption}>원점에서 멀수록 채도가 높고, 방향이 색상입니다. 동심원 간격 10. 명도 L*는 {Math.min(...lightness).toFixed(0)}–{Math.max(...lightness).toFixed(0)}로 모두 밝은 쪽입니다.</p>
+        {interactive && <p className={styles.colorReadout} aria-live="polite">{active && closest
+          ? <><b>{active.genre.name} · {active.genre.color.toUpperCase()}</b><br />가장 가까운 색은 {closest.genre.name} (ΔE {closest.d.toFixed(1)})</>
+          : <>장르 이름을 선택하면 해당 색의 위치와 가장 가까운 색을 볼 수 있습니다.</>}</p>}
+        <p className={styles.caption}>원점에서 멀수록 채도가 높고, 방향이 색상입니다. {interactive
+          ? <>동심원 간격 10 · 명도 L* {lightnessRange} (밝은 색)</>
+          : <>동심원 간격 10. 명도 L*는 {lightnessRange}로 모두 밝은 쪽입니다.</>}</p>
       </figure>
       <figure className={styles.panel}>
         <figcaption>장르별 대표색</figcaption>
         <ul className={styles.swatches}>{colors.map(c => <li key={c.genre.id}>
-          <i style={{ background: c.genre.color }} />
-          <span>{c.genre.name}</span>
-          <code>{c.genre.color.toUpperCase()}</code>
+          {interactive ? <button type="button" aria-pressed={activeId === c.genre.id}
+            onFocus={() => setActiveId(c.genre.id)} onPointerEnter={() => setActiveId(c.genre.id)} onClick={() => setActiveId(c.genre.id)}>
+            <i style={{ background: c.genre.color }} /><span>{c.genre.name}</span>
+          </button> : <><i style={{ background: c.genre.color }} /><span>{c.genre.name}</span><code>{c.genre.color.toUpperCase()}</code></>}
         </li>)}</ul>
-        <p className={styles.caption}>가장 가까운 쌍: {nearest.a.genre.name} ↔ {nearest.b.genre.name} (ΔE {nearest.d.toFixed(1)}). 색만으로 구분하기 어려운 경우를 위해 이름·무늬를 함께 표시합니다.</p>
+        {!interactive && <p className={styles.caption}>가장 가까운 쌍: {nearest.a.genre.name} ↔ {nearest.b.genre.name} (ΔE {nearest.d.toFixed(1)}). 색만으로 구분하기 어려운 경우를 위해 이름·무늬를 함께 표시합니다.</p>}
       </figure>
-    </div>
-  </Slide>
+  </div>
 }
 
 export function SystemAudio() {

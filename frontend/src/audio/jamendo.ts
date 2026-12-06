@@ -125,7 +125,7 @@ class JamendoPlayer {
   private listeners = new Set<Listener>()
   private request = 0
   private triedDirect = false
-  private state: JamendoState = { trackId: null, title: '', artist: '', playing: false, loading: false, message: '곡을 고르면 Jamendo에서 재생합니다', clientId: readClientId(), license: '' }
+  private state: JamendoState = { trackId: null, title: '', artist: '', playing: false, loading: false, message: '', clientId: readClientId(), license: '' }
 
   subscribe = (listener: Listener) => { this.listeners.add(listener); return () => { this.listeners.delete(listener) } }
   getSnapshot = () => this.state
@@ -227,13 +227,13 @@ class JamendoPlayer {
   stop() {
     this.request++
     this.clear()
-    this.set({ trackId: null, title: '', artist: '', playing: false, loading: false, license: '', message: '곡을 고르면 Jamendo에서 재생합니다' })
+    this.set({ trackId: null, title: '', artist: '', playing: false, loading: false, license: '', message: '' })
   }
 
   setClientId(value: string) {
     const clientId = value.trim()
     try { localStorage.setItem(STORAGE_KEY, clientId) } catch { /* Storage may be unavailable. */ }
-    this.set({ clientId, message: clientId ? 'client_id 저장됨 · 곡을 고르세요' : 'client_id가 없으면 재생할 수 없습니다' })
+    this.set({ clientId, message: clientId ? 'client_id 저장됨' : 'client_id가 없으면 재생할 수 없습니다' })
   }
 }
 

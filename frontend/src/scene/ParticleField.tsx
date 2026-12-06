@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import type { RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import type { ThreeEvent } from '@react-three/fiber'
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Raycaster, ShaderMaterial, Vector2 } from 'three'
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Raycaster, ShaderMaterial, Vector2, Vector3 } from 'three'
 import type { Points } from 'three'
 import { seededRandom, seedOf } from '../domain/catalog'
 import { useExperience } from '../state/ExperienceContext'
@@ -9,14 +10,16 @@ import type { Destination } from '../state/reducer'
 import { spacePosition } from './space'
 import { hoveredGenre, hoveredSubgenre, starHitRadius } from './hover'
 import { genreVisitAppearance } from '../domain/visits'
+import type { visitedReveal } from '../walkthrough/visitedReveal'
 
 // Keep the reference's tapered starlight, with larger points for actual catalog tracks.
 const fieldVertexShader = `
-  attribute float aSize, aGlow, aSeed, aGenre, aRegion, aTrack, aOrbit;
+  attribute float aSize, aGlow, aSeed, aGenre, aRegion, aTrack, aOrbit, aRevealOrder;
   varying vec3 vColor;
   varying float vAlpha;
-  varying float vFocus, vSpread;
+  varying float vFocus, vSpread, vRecapLight;
   uniform float uTime, uMotion, uOpacity, uDpr, uDetail, uRegionFocus, uSelectedTrack, uOrbits;
+  uniform float uRecap, uRecapTime, uRecapSpacing;
   uniform float uFocus[15], uVisibility[15], uVisitColor[15], uVisitBrightness[15];
   void main() {
     float selected = 1. - step(.5, abs(aTrack - uSelectedTrack));
@@ -32,25 +35,49 @@ const fieldVertexShader = `
     vAlpha *= mix(1., mix(.38, 1., aRegion), uDetail * uRegionFocus);
     vAlpha *= 1. - aOrbit * uOrbits;
     vec4 mv = modelViewMatrix * vec4(position, 1.);
-    gl_PointSize = clamp(aSize * uDpr * 100. / max(8., -mv.z), 1.8 * uDpr, 4. * uDpr) * vSpread;
+    float pointSize = aSize * 100. / max(8., -mv.z);
+    float diameter = clamp(pointSize, 1.8, 4.);
+    vRecapLight = 0.;
+    if (uRecap > .5) {
+      float age = uRecapTime - aRevealOrder * uRecapSpacing - aSeed * .15 * uMotion;
+      vRecapLight = step(0., aRevealOrder) * smoothstep(0., .25, age);
+      float shimmer = pow(max(0., sin(uTime * (1.8 + aSeed) + aSeed * 31.)), 5.);
+      float pulse = max(1. - smoothstep(.2, .95, age), shimmer * .5) * uMotion;
+      float nearSide = smoothstep(-10., 10., mv.z - modelViewMatrix[3].z);
+      vColor = vec3(.97, .98, 1.);
+      vAlpha = mix(.67, 1., nearSide) + aSeed * .16;
+      vSpread = mix(1., 8. + 2. * pulse, vRecapLight);
+      diameter = clamp(pointSize * 1.15, 2.2, 4.6);
+    }
+    gl_PointSize = diameter * uDpr * vSpread;
     gl_Position = projectionMatrix * mv;
   }
 `
 const fieldFragmentShader = `
   varying vec3 vColor;
   varying float vAlpha;
-  varying float vFocus, vSpread;
+  varying float vFocus, vSpread, vRecapLight;
+  uniform float uRecap;
   void main() {
     float d = length(gl_PointCoord - .5) * 2.;
     if (d > 1.) discard;
     float core = pow(max(0., 1. - d * vSpread), 1.4);
+    if (uRecap > .5) {
+      float halo = exp(-d * d * 5.) * (1. - smoothstep(.7, 1., d));
+      vec3 blue = vec3(.13, .43, 1.) * (exp(-d * d * 30.) + halo * .31);
+      blue += vec3(.65, .84, 1.) * exp(-d * d * 112.);
+      gl_FragColor = vec4(mix(vColor * core * vAlpha, blue, vRecapLight), 1.);
+      return;
+    }
     float glimmer = exp(-d * d * 7.) * (1. - smoothstep(.65, 1., d)) * vFocus * .22;
     gl_FragColor = vec4(vColor, (core + glimmer) * vAlpha);
   }
 `
 
-export function ParticleField({ view, reduced, suppressed, highlighted, onHover }: {
-  view: Destination; reduced: boolean; suppressed: () => boolean; highlighted: string | null; onHover: (id: string | null) => void
+export function ParticleField({ view, showSurroundings, reduced, suppressed, highlighted, onHover, opening, recap, recapTraces, flight }: {
+  view: Destination; showSurroundings: boolean; reduced: boolean; suppressed: () => boolean; highlighted: string | null; onHover: (id: string | null) => void
+  opening: boolean; recap?: ReturnType<typeof visitedReveal>; recapTraces: RefObject<SVGSVGElement | null>
+  flight: RefObject<{ busy: boolean; reveal: number }>
 }) {
   const { catalog, state, dispatch } = useExperience()
   const { gl } = useThree()
@@ -93,9 +120,20 @@ export function ParticleField({ view, reduced, suppressed, highlighted, onHover 
     result.setAttribute('aRegion', new BufferAttribute(new Float32Array(catalog.tracks.length), 1))
     result.setAttribute('aOrbit', new BufferAttribute(new Float32Array(catalog.tracks.length), 1))
     result.setAttribute('aTrack', new BufferAttribute(Float32Array.from(catalog.tracks, (_, index) => index), 1))
+    result.setAttribute('aRevealOrder', new BufferAttribute(new Float32Array(catalog.tracks.length).fill(-1), 1))
     return result
   }, [catalog])
   useEffect(() => () => geometry.dispose(), [geometry])
+  const recapStarted = useRef<number | null>(null)
+  const tracePoints = useMemo(() => recap?.regions.map(region => new Vector3(...region.position)), [recap])
+  const projected = useMemo(() => new Vector3(), [])
+  useLayoutEffect(() => {
+    recapStarted.current = null
+    if (!recap) return
+    const orders = geometry.getAttribute('aRevealOrder') as BufferAttribute
+    orders.set(recap.orders)
+    orders.needsUpdate = true
+  }, [geometry, recap, state.transition])
   const regionId = view.level === 'system' ? view.subgenreId : view.level === 'genre' ? highlighted : null
   useEffect(() => {
     const mask = geometry.getAttribute('aRegion')
@@ -112,12 +150,51 @@ export function ParticleField({ view, reduced, suppressed, highlighted, onHover 
   }, [catalog, geometry, orbitIds])
   const selectedIndex = useMemo(() => view.level === 'universe' ? -1 : catalog.tracks.findIndex(track => track.id === state.selectedTrackId), [catalog, state.selectedTrackId, view.level])
   const uniforms = useMemo(() => ({ uTime: { value: 0 }, uOpacity: { value: 1 }, uMotion: { value: reduced ? 0 : 1 },
+    uRecap: { value: 0 }, uRecapTime: { value: -1 }, uRecapSpacing: { value: .55 },
     uDpr: { value: Math.min(devicePixelRatio, 1.75) }, uDetail: { value: 0 }, uRegionFocus: { value: 0 }, uSelectedTrack: { value: -1 }, uOrbits: { value: 0 }, uFocus: { value: new Float32Array(15) }, uVisibility: { value: new Float32Array(15).fill(1) },
     uVisitColor: { value: new Float32Array(15) }, uVisitBrightness: { value: new Float32Array(15).fill(1) } }), [reduced])
   useFrame(({ clock, camera }, delta) => {
     const rendered = material.current?.uniforms
     if (!rendered) return
     rendered.uTime.value = clock.elapsedTime
+    rendered.uOpacity.value = opening ? flight.current.reveal : 1
+    rendered.uRecap.value = recap ? 1 : 0
+    if (recap) {
+      const spacing = Math.min(.55, 4 / Math.max(1, recap.regions.length - 1))
+      if (flight.current.busy) recapStarted.current = null
+      else recapStarted.current ??= clock.elapsedTime
+      rendered.uRecapSpacing.value = spacing
+      const elapsed = recapStarted.current === null ? -1 : clock.elapsedTime - recapStarted.current
+      rendered.uRecapTime.value = reduced ? recap.regions.length * spacing + 1 : elapsed - .48
+      const tracing = elapsed >= 0 && elapsed < (recap.regions.length - 1) * spacing + 1
+      if (recapTraces.current) recapTraces.current.style.visibility = tracing ? 'visible' : 'hidden'
+      if (tracing && recapTraces.current && tracePoints) {
+        const traces = recapTraces.current
+        const stage = traces.closest('main')
+        const panelBody = stage?.querySelector('[data-tour-panel-body]')
+        const canvas = traces.getBoundingClientRect()
+        const clip = panelBody?.getBoundingClientRect()
+        tracePoints.forEach((point, index) => {
+          const path = traces.children[index] as SVGPathElement
+          const time = elapsed - index * spacing
+          path.style.opacity = '0'
+          if (time < 0 || time >= 1 || !clip) return
+          const id = CSS.escape(recap.regions[index].id)
+          const row = panelBody?.querySelector(`[data-subgenre-id="${id}"], [data-genre-id="${id}"]`)?.getBoundingClientRect()
+          if (!row) return
+          projected.copy(point).project(camera)
+          const x = (1 + projected.x) * canvas.width / 2
+          const y = (1 - projected.y) * canvas.height / 2
+          const fromX = row.right - canvas.left
+          const fromY = Math.max(clip.top, Math.min(clip.bottom, row.top + Math.min(row.height, 24) / 2)) - canvas.top
+          const exit = fromX + Math.max(12, (x - fromX) * .45)
+          const approach = x + (x < fromX ? 30 : -30)
+          path.setAttribute('d', `M ${fromX} ${fromY} C ${exit} ${fromY}, ${approach} ${y}, ${x} ${y}`)
+          path.style.strokeDashoffset = String(Math.max(0, 1 - time / .48))
+          path.style.opacity = String(Math.min(1, (1 - time) * 3))
+        })
+      }
+    }
     if (view.level !== 'system' && hover.active && hover.dirty && !suppressed() && points.current && clock.elapsedTime - hover.lastCheck > .08) {
       hover.lastCheck = clock.elapsedTime
       hover.dirty = false
@@ -137,7 +214,7 @@ export function ParticleField({ view, reduced, suppressed, highlighted, onHover 
       rendered.uVisitColor.value[index] += (accumulated.colorMix - rendered.uVisitColor.value[index]) * blend
       rendered.uVisitBrightness.value[index] += (accumulated.brightness - rendered.uVisitBrightness.value[index]) * blend
       rendered.uFocus.value[index] += ((genre.id === genreId ? 1 : 0) - rendered.uFocus.value[index]) * blend
-      const visibility = view.level === 'universe' || view.genreId === genre.id ? 1 : .03
+      const visibility = view.level === 'universe' || view.genreId === genre.id ? 1 : showSurroundings ? .42 : .03
       rendered.uVisibility.value[index] += (visibility - rendered.uVisibility.value[index]) * (reduced ? 1 : 1 - Math.exp(-Math.min(delta, .05) * 8))
     })
   })

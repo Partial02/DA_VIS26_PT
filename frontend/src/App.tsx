@@ -1,11 +1,15 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import type { Catalog, MusicData } from './domain/catalog'
 import { indexCatalog } from './domain/catalog'
 import type { CategoryModel } from './domain/category'
-import { ExperienceProvider } from './state/ExperienceContext'
+import { makeScenes } from './walkthrough/scenes'
+import tourScript from './walkthrough/script.md?raw'
+import { ExperienceProvider, useExperience } from './state/ExperienceContext'
 import { AmbientBackground } from './components/AmbientBackground'
 import { Header } from './components/Header'
+import { WalkthroughController } from './walkthrough/WalkthroughController'
+import type { ExploreSnapshot } from './components/Explore'
 import { Explore } from './components/Explore'
 import { IntroPage, StoryPages } from './presentation/StoryPages'
 import { MethodSlides, methodSlides } from './presentation/method/MethodSlides'
@@ -15,8 +19,10 @@ import { journeyMotion } from './state/motion'
 
 export type Part = 'story' | 'explore' | 'method' | 'appendix'
 
-/** Part 1 발표 `#/story[/1–6]`, Part 2 탐색 `#/explore`, Part 3 방법 `#/method[/n]`. */
+/** Part 1 발표 `#/story[/n]`, Part 2 탐색 `#/explore`, Part 3 방법 `#/method[/n]`. */
 function parseHash(): { part: Part; chapter: number } {
+  const tour = location.hash.match(/^#\/explore\/tour(?:\/(\d+))?$/)
+  if (tour) return { part: 'explore', chapter: Math.max(1, Number(tour[1] ?? 1)) }
   if (location.hash === '#/explore') return { part: 'explore', chapter: 0 }
   const appendix = location.hash.match(/^#\/appendix(?:\/(\d+))?$/)
   if (appendix) return { part: 'appendix', chapter: Math.min(Number(appendix[1] ?? 0), appendixSlides.length - 1) }
@@ -32,13 +38,20 @@ function Experience({ route }: { route: ReturnType<typeof parseHash> }) {
   const reduced = useReducedMotion()
   const [displayed, setDisplayed] = useState(route)
   const [changing, setChanging] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const current = useRef(route)
+  const freeExplore = useRef<ExploreSnapshot>({})
+  const { catalog } = useExperience()
+  const scenes = useMemo(() => makeScenes(catalog, tourScript), [catalog])
+  const touring = displayed.part === 'explore' && displayed.chapter > 0
+  const tourPage = touring ? Math.min(displayed.chapter, scenes.length) : 0
   const stage = useRef<HTMLDivElement>(null)
   const drift = useRef({ depth: 0 })
   useLayoutEffect(() => {
     const previous = current.current
+    if (previous.part === 'explore' && previous.chapter === 0 && route.part !== 'explore') freeExplore.current = {}
     // Appendix slides change inside their own page, so moving between them needs no fade.
-    if (previous.part === route.part && (previous.chapter === route.chapter || route.part === 'appendix')) {
+    if (previous.part === route.part && (previous.chapter === route.chapter || route.part === 'appendix' || route.part === 'explore')) {
       current.current = route
       setDisplayed(route)
       gsap.set(stage.current, { opacity: 1 })
@@ -47,7 +60,8 @@ function Experience({ route }: { route: ReturnType<typeof parseHash> }) {
     }
     setChanging(true)
     const direction = partOrder[route.part] * 100 + route.chapter < partOrder[previous.part] * 100 + previous.chapter ? -1 : 1
-    const duration = reduced ? .2 : journeyMotion.duration
+    const enteringTour = route.part === 'explore' && route.chapter > 0
+    const duration = reduced ? .2 : enteringTour ? .8 : journeyMotion.duration
     const fade = reduced ? .1 : journeyMotion.fade
     const timeline = gsap.timeline({ onComplete: () => setChanging(false) })
     timeline.to(stage.current, { opacity: 0, duration: fade, ease: 'power2.in' }, 0)
@@ -57,16 +71,18 @@ function Experience({ route }: { route: ReturnType<typeof parseHash> }) {
     return () => { timeline.kill() }
   }, [route, reduced])
   useEffect(() => {
-    if (!changing) stage.current?.querySelector<HTMLElement>('main[tabindex]')?.focus({ preventScroll: true })
+    if (!changing && !document.querySelector('#partNavigation:not([hidden])')) stage.current?.querySelector<HTMLElement>('main[tabindex]')?.focus({ preventScroll: true })
   }, [changing])
   return <div className="app">
     <AmbientBackground cover={false} exploring={displayed.part === 'explore'} drift={drift} />
-    <Header part={displayed.part} chapter={displayed.chapter} />
-    <div ref={stage} className="routeStage" inert={changing} aria-busy={changing}>
-      {displayed.part === 'story' ? displayed.chapter === 0 ? <IntroPage /> : <StoryPages page={displayed.chapter} />
-        : displayed.part === 'method' ? <MethodSlides slide={displayed.chapter} />
-        : displayed.part === 'appendix' ? <AppendixSlides slide={displayed.chapter} /> : <Explore />}
-    </div>
+    <WalkthroughController scenes={scenes} page={tourPage}>
+      <Header part={displayed.part} chapter={displayed.chapter} tourScenes={scenes} tourPage={tourPage} open={menuOpen} setOpen={setMenuOpen} />
+      <div ref={stage} className="routeStage" inert={changing || (menuOpen && displayed.part === 'story')} aria-busy={changing}>
+        {displayed.part === 'story' ? displayed.chapter === 0 ? <IntroPage /> : <StoryPages page={displayed.chapter} />
+          : displayed.part === 'method' ? <MethodSlides slide={displayed.chapter} />
+          : displayed.part === 'appendix' ? <AppendixSlides slide={displayed.chapter} /> : <Explore key={touring ? 'tour' : 'free'} snapshot={touring ? undefined : freeExplore.current} />}
+      </div>
+    </WalkthroughController>
   </div>
 }
 

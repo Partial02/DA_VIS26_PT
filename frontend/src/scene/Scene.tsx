@@ -1,11 +1,13 @@
 import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { PerspectiveCamera, Vector3 } from 'three'
+import { PerspectiveCamera, QuadraticBezierCurve3, Vector3 } from 'three'
 import { OrbitControls } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { cameraFootprint, frameSpace, spaceFlight, spacePosition } from './space'
-import type { Position } from '../domain/catalog'
+import type { TourScene } from '../walkthrough/scenes'
+import { visitedReveal } from '../walkthrough/visitedReveal'
+import type { Position, SpacePosition } from '../domain/catalog'
 import gsap from 'gsap'
 import { formatDuration } from '../domain/catalog'
 import { useExperience } from '../state/ExperienceContext'
@@ -33,10 +35,13 @@ class CanvasBoundary extends Component<{ children: ReactNode; onError: () => voi
   render() { return this.state.failed ? null : this.props.children }
 }
 
-function CameraRig({ reduced, paused, controls, flight, onSceneArrival, onTravelChange, onBoundsChange }: {
+export interface CameraBookmark { view: string; position: SpacePosition; target: SpacePosition }
+interface TourCameraProps { tourScene?: TourScene; entryFrom?: Destination; bookmark?: { camera?: CameraBookmark } }
+
+function CameraRig({ reduced, paused, controls, flight, tourScene, entryFrom, bookmark, onViewChange, onTravelChange, onBoundsChange }: {
   reduced: boolean; paused: boolean; controls: RefObject<NavigationControls | null>; flight: RefObject<FlightState>;
-  onSceneArrival: (view: Destination) => void; onTravelChange: (busy: boolean) => void; onBoundsChange: (bounds: Position[] | null) => void
-}) {
+  onViewChange: (view: Destination) => void; onTravelChange: (busy: boolean) => void; onBoundsChange: (bounds: Position[] | null) => void
+} & TourCameraProps) {
   const { catalog, state, dispatch } = useExperience()
   const { camera, get, gl, raycaster } = useThree()
   const orbit = useRef<OrbitControlsImpl>(null)
@@ -44,13 +49,19 @@ function CameraRig({ reduced, paused, controls, flight, onSceneArrival, onTravel
   const lastReport = useRef(-Infinity)
   const firstFlight = useRef(true)
   const previousView = useRef(state.view)
+  const savedPose = useRef(bookmark?.camera)
+  const entryTransition = useRef(state.transition)
+  const viewKey = JSON.stringify(state.view)
   useFrame(({ clock }) => {
     if (clock.elapsedTime - lastReport.current < .1) return
+    lastReport.current = clock.elapsedTime
+    if (bookmark && orbit.current && !flight.current.busy) bookmark.camera = {
+      view: viewKey, position: camera.position.toArray(), target: orbit.current.target.toArray(),
+    }
     const bounds = cameraFootprint(camera)
     const key = JSON.stringify(bounds)
     if (key === lastBounds.current) return
     lastBounds.current = key
-    lastReport.current = clock.elapsedTime
     onBoundsChange(bounds)
   })
   useEffect(() => {
@@ -68,18 +79,37 @@ function CameraRig({ reduced, paused, controls, flight, onSceneArrival, onTravel
       center.copy(spacePosition(catalog.subgenreById.get(state.view.subgenreId)!.position))
       destination.copy(center).add(offset)
     }
-    const localZoom = !firstFlight.current && previousView.current.level !== 'universe' && state.view.level !== 'universe'
+    const localZoom = !tourScene && !firstFlight.current && previousView.current.level !== 'universe' && state.view.level !== 'universe'
       && previousView.current.genreId === state.view.genreId
     if (localZoom) destination.copy(center).addScaledVector(camera.position.clone().sub(controller.target).normalize(), distance)
+    if (tourScene?.cameraFocus && JSON.stringify(tourScene.view) === viewKey) {
+      const id = tourScene.cameraFocus
+      const focus = catalog.trackById.get(id) ?? catalog.genreById.get(id)
+      if (focus) {
+        const offset = destination.clone().sub(center)
+        center.lerp(spacePosition(focus.position), system ? .85 : .4)
+        destination.copy(center).addScaledVector(offset, system ? 1 : .88)
+      }
+    }
+    const pose = entryTransition.current === state.transition && savedPose.current?.view === viewKey ? savedPose.current : undefined
+    if (pose) { center.fromArray(pose.target); destination.fromArray(pose.position) }
     previousView.current = state.view
     controller.enabled = false
     flight.current.busy = true
     onTravelChange(true)
     raycaster.params.Points = { threshold: system ? .09 : starHitRadius }
-    const origin = firstFlight.current && !reduced
-      ? destination.clone().add(new Vector3(0, 0, distance * .12)) : camera.position.clone()
+    const opening = tourScene?.cinematic === 'opening'
+    const origin = opening && !reduced
+      ? center.clone().lerp(destination, .58).add(new Vector3(-distance * .17, distance * .09, 0))
+      : firstFlight.current && !reduced ? destination.clone().add(new Vector3(0, 0, distance * .12)) : camera.position.clone()
     const oldTarget = firstFlight.current ? center.clone() : camera.position.clone()
       .addScaledVector(camera.getWorldDirection(new Vector3()), camera.position.distanceTo(controller.target))
+    const entry = entryFrom && !reduced && state.view.level === 'system' ? state.view : null
+    const transfer = entry && entryFrom?.level === 'system'
+    const entryTarget = entry && new QuadraticBezierCurve3(oldTarget, spacePosition(catalog.subgenreById.get(entry.subgenreId)!.position), center)
+    const entryOffset = origin.clone().sub(oldTarget)
+    const startDistance = entryOffset.length()
+    entryOffset.normalize()
     const path = spaceFlight(origin, destination)
     const initial = firstFlight.current
     firstFlight.current = false
@@ -95,20 +125,37 @@ function CameraRig({ reduced, paused, controls, flight, onSceneArrival, onTravel
       onTravelChange(false)
       dispatch({ type: 'arrive', transition: state.transition })
     } })
-    timeline.to(flight.current, { reveal: 0, duration: reduced ? 0 : journeyMotion.fade }, 0)
+    flight.current.reveal = opening && !reduced ? 0 : flight.current.reveal
+    timeline.to(flight.current, { reveal: opening && !reduced ? 0 : tourScene ? 1 : 0, duration: reduced || tourScene || pose ? 0 : journeyMotion.fade }, 0)
+    const flightDuration = transfer ? 3.1 : entry ? 2.7 : tourScene ? tourScene.cameraSeconds ?? 1.1 : initial ? .9 : journeyMotion.duration
+    const duration = pose || (tourScene && reduced) ? 0 : reduced ? .12 : flightDuration
     timeline.to(progress, {
-      value: 1, duration: reduced ? .12 : initial ? .9 : journeyMotion.duration, ease: journeyMotion.ease,
+      value: 1, duration, ease: opening ? 'power3.out' : journeyMotion.ease,
       onUpdate: () => {
-        if (reduced || localZoom) camera.position.lerpVectors(origin, destination, progress.value)
-        else path.getPoint(progress.value, camera.position)
-        controller.target.lerpVectors(oldTarget, center, progress.value)
-        lookTarget.lerpVectors(oldTarget, center, progress.value)
+        if (entryTarget) {
+          if (transfer) lookTarget.lerpVectors(oldTarget, center, progress.value)
+          else entryTarget.getPoint(progress.value, lookTarget)
+          // Equal progress multiplies the magnification, like a continuous wheel zoom.
+          const radius = startDistance * (distance / startDistance) ** progress.value
+          const pullback = transfer ? Math.max(startDistance, distance) * 1.6 * Math.sin(Math.PI * progress.value) ** 2 : 0
+          camera.position.copy(lookTarget).addScaledVector(entryOffset, radius + pullback)
+        } else {
+          if (reduced || localZoom) camera.position.lerpVectors(origin, destination, progress.value)
+          else path.getPoint(progress.value, camera.position)
+          lookTarget.lerpVectors(oldTarget, center, progress.value)
+        }
+        controller.target.copy(lookTarget)
         camera.lookAt(lookTarget)
         camera.updateMatrixWorld()
       },
     }, 0)
-    timeline.call(() => onSceneArrival(state.view))
-    timeline.to(flight.current, { reveal: 1, duration: reduced ? .08 : journeyMotion.reveal, ease: 'power2.out' })
+    if (opening && !reduced) timeline.to(flight.current, { reveal: 1, duration: duration * .65, ease: 'power2.out' }, duration * .08)
+    if (entry && entryFrom) {
+      timeline.call(() => onViewChange(entryFrom), [], 0)
+      timeline.call(() => onViewChange({ level: 'genre', genreId: entry.genreId }), [], duration * (transfer ? .16 : .52))
+      timeline.call(() => onViewChange(entry), [], duration * .80)
+    } else timeline.call(() => onViewChange(state.view))
+    timeline.to(flight.current, { reveal: 1, duration: tourScene || pose ? 0 : reduced ? .08 : journeyMotion.reveal, ease: 'power2.out' })
     controls.current = {
       zoom: factor => {
         if (flight.current.busy) return
@@ -138,7 +185,7 @@ function CameraRig({ reduced, paused, controls, flight, onSceneArrival, onTravel
       },
     }
     return () => { timeline.kill(); controller.enabled = true; controls.current = null }
-  }, [camera, catalog, controls, dispatch, flight, get, gl, onSceneArrival, onTravelChange, raycaster, reduced, state.transition, state.view])
+  }, [camera, catalog, controls, dispatch, entryFrom, flight, get, gl, onViewChange, onTravelChange, raycaster, reduced, state.transition, state.view, tourScene, viewKey])
   return <OrbitControls ref={orbit} makeDefault enableDamping={!reduced} dampingFactor={.08} rotateSpeed={.55}
     autoRotate={!reduced && state.view.level === 'universe' && !paused} autoRotateSpeed={.22}
     minPolarAngle={.5} maxPolarAngle={2.6} enableRotate enablePan />
@@ -157,9 +204,10 @@ interface Label {
 }
 
 // Project into the existing DOM tree; avoid extra React roots inside the WebGL renderer.
-function LabelProjection({ labels, elements, lines, container, flight, onUnavailable, onReady }: {
+function LabelProjection({ labels, elements, lines, container, flight, onUnavailable, onReady, annotationPosition, annotationAnchor }: {
   labels: Label[]; elements: RefObject<Map<string, HTMLButtonElement>>; lines: RefObject<Map<string, SVGLineElement>>; onUnavailable: () => void; onReady: () => void
   container: RefObject<HTMLDivElement | null>; flight: RefObject<FlightState>
+  annotationPosition?: SpacePosition; annotationAnchor: RefObject<HTMLSpanElement | null>
 }) {
   const vector = useMemo(() => new Vector3(), [])
   const ready = useRef(false)
@@ -175,6 +223,13 @@ function LabelProjection({ labels, elements, lines, container, flight, onUnavail
       container.current.inert = flight.current.busy
     }
     if (!ready.current) { ready.current = true; onReady() }
+    const anchor = annotationAnchor.current
+    if (anchor && annotationPosition) {
+      vector.set(...annotationPosition).project(camera)
+      const visible = !flight.current.busy && Math.abs(vector.x) < 1 && Math.abs(vector.y) < 1 && Math.abs(vector.z) < 1
+      anchor.style.visibility = visible ? 'visible' : 'hidden'
+      if (visible) anchor.style.transform = `translate3d(${(vector.x + 1) * size.width / 2}px, ${(1 - vector.y) * size.height / 2}px, 0)`
+    }
     const boxes: { x: number; y: number; w: number; h: number }[] = []
     for (const label of labels) {
       const element = elements.current.get(label.id)
@@ -196,7 +251,7 @@ function LabelProjection({ labels, elements, lines, container, flight, onUnavail
         for (const offsetY of [8, -42, 42, -80, 80, -118, 118, -156, 156]) {
           for (const offsetX of [0, -65, 65, -130, 130]) {
             const cx = Math.min(size.width - width / 2 - 6, Math.max(width / 2 + 6, anchorX + offsetX))
-            const cy = Math.min(size.height - height - 78, Math.max(5, anchorY + offsetY))
+            const cy = Math.max(5, Math.min(size.height - height - 78, anchorY + offsetY))
             if (!boxes.some(b => Math.abs(b.x - cx) < (b.w + width) / 2 + 5 && cy < b.y + b.h + 3 && cy + height + 3 > b.y)) {
               x = cx; y = cy; placed = true; break
             }
@@ -221,11 +276,15 @@ function LabelProjection({ labels, elements, lines, container, flight, onUnavail
 /** Zoom handle the scene hands to the tool rail's + / − buttons. */
 export interface MapZoom { zoomIn: () => void; zoomOut: () => void }
 
-export default function Scene({ reduced, onUnavailable, onBoundsChange, zoomRef }: {
-  reduced: boolean; onUnavailable: () => void; onBoundsChange: (bounds: Position[] | null) => void; zoomRef?: RefObject<MapZoom | null>
-}) {
+export default function Scene({ reduced, onUnavailable, onBoundsChange, zoomRef, tourScene, entryFrom, bookmark, visitedRegions }: {
+  reduced: boolean; onUnavailable: () => void; onBoundsChange: (bounds: Position[] | null) => void; zoomRef?: RefObject<MapZoom | null>; visitedRegions?: string[]
+} & TourCameraProps) {
   const { catalog, state, dispatch } = useExperience()
   const viewport = useRef<HTMLDivElement>(null)
+  const annotationAnchor = useRef<HTMLSpanElement>(null)
+  const recapTraces = useRef<SVGSVGElement>(null)
+  const isRecap = tourScene?.cinematic === 'recap'
+  const recap = useMemo(() => isRecap ? visitedReveal(catalog, visitedRegions ?? []) : undefined, [isRecap, catalog, visitedRegions])
   const start = useRef<[number, number] | null>(null)
   const suppressUntil = useRef(0)
   const controls = useRef<NavigationControls | null>(null)
@@ -241,7 +300,11 @@ export default function Scene({ reduced, onUnavailable, onBoundsChange, zoomRef 
   const [traveling, setTraveling] = useState(true)
   const elements = useRef(new Map<string, HTMLButtonElement>())
   const lines = useRef(new Map<string, SVGLineElement>())
-  const [hovered, setHovered] = useState<string | null>(null)
+  const [pointerHover, setHovered] = useState<string | null>(null)
+  const guided = !traveling && tourScene && JSON.stringify(sceneView) === JSON.stringify(tourScene.view) ? tourScene.highlight : null
+  const entryView = entryFrom && traveling && state.view.level === 'system' ? state.view : null
+  const transferring = Boolean(entryView && entryFrom?.level === 'system')
+  const hovered = entryView ? (sceneView.level === 'genre' ? entryView.subgenreId : entryView.genreId) : pointerHover ?? guided ?? null
   const hoverTarget = useRef<string | null>(null)
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [ready, setReady] = useState(false)
@@ -271,8 +334,9 @@ export default function Scene({ reduced, onUnavailable, onBoundsChange, zoomRef 
     element.addEventListener('wheel', wheel, { capture: true, passive: false })
     return () => element.removeEventListener('wheel', wheel, true)
   }, [])
-  const suppressed = () => flight.current.busy || performance.now() < suppressUntil.current
+  const suppressed = () => Boolean(tourScene?.cinematic) || flight.current.busy || performance.now() < suppressUntil.current
   const labels = useMemo((): Label[] => {
+    if (tourScene?.cinematic || transferring) return []
     if (sceneView.level === 'system') {
       // Only the clicked song shows its card: title, artist, length — values only.
       const track = state.selectedTrackId ? catalog.trackById.get(state.selectedTrackId) : undefined
@@ -282,14 +346,17 @@ export default function Scene({ reduced, onUnavailable, onBoundsChange, zoomRef 
     }
     const items = sceneView.level === 'universe' ? catalog.genres : catalog.genreById.get(sceneView.genreId)!.subgenreIds.map(id => catalog.subgenreById.get(id)!)
     return [...items].sort((a, b) => b.trackIds.length - a.trackIds.length)
-      .filter((item, index) => sceneView.level === 'universe' || index < 7 || item.id === hovered)
+      .filter((item, index) => entryView ? item.id === hovered : sceneView.level === 'universe' || index < 7 || item.id === hovered)
       .map(item => ({ id: item.id, name: item.name, detail: `${item.trackIds.length.toLocaleString()} TRACKS`,
         position: spacePosition(item.position).toArray() as [number, number, number],
         color: 'color' in item ? item.color : catalog.genreById.get(item.genreId)!.color, visited: 'color' in item ? Boolean(state.genreVisits[item.id]) : Boolean(state.visits[item.id]),
         navigate: () => { if (!suppressed()) dispatch({ type: 'navigate', destination: 'color' in item ? { level: 'genre', genreId: item.id } : { level: 'system', genreId: item.genreId, subgenreId: item.id } }) },
       }))
-  }, [catalog, dispatch, hovered, state.selectedTrackId, sceneView, state.visits, state.genreVisits])
-  return <div ref={viewport} className={`${styles.viewport} ${sceneView.level === 'universe' ? styles.universe : ''}`} data-system={state.view.level === 'system'} data-hovered={sceneView.level !== 'system' && hovered !== null} tabIndex={0} role="region" aria-busy={traveling} aria-label="장르 우주 지도. 드래그로 회전, 우클릭 드래그 또는 두 손가락으로 이동, 휠로 접근하거나 물러납니다. 방향키로 회전하고 0으로 원래 보기를 복원합니다."
+  }, [catalog, dispatch, transferring, entryView, hovered, state.selectedTrackId, sceneView, state.visits, state.genreVisits, tourScene?.cinematic])
+  const target = tourScene?.annotation?.target
+  const spaceId = target && 'spaceId' in target && JSON.stringify(tourScene?.view) === JSON.stringify(sceneView) ? target.spaceId : null
+  const annotationPosition = spaceId ? (catalog.genreById.get(spaceId) ?? catalog.subgenreById.get(spaceId) ?? catalog.trackById.get(spaceId))?.position : undefined
+  return <div ref={viewport} data-tour-camera={tourScene ? true : undefined} className={`${styles.viewport} ${sceneView.level === 'universe' ? styles.universe : ''}`} data-system={state.view.level === 'system'} data-hovered={sceneView.level !== 'system' && hovered !== null} tabIndex={0} role="region" aria-busy={traveling} aria-label="장르 우주 지도. 드래그로 회전, 우클릭 드래그 또는 두 손가락으로 이동, 휠로 접근하거나 물러납니다. 방향키로 회전하고 0으로 원래 보기를 복원합니다."
     onKeyDown={event => {
       if (event.target !== event.currentTarget) return
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '=', '-', '0'].includes(event.key)) event.preventDefault()
@@ -320,20 +387,25 @@ export default function Scene({ reduced, onUnavailable, onBoundsChange, zoomRef 
         gl={{ alpha: true, antialias: false, powerPreference: 'high-performance' }}
         fallback={<span className="srOnly">3D 지도 대신 장르 목록에서 탐색해 주세요.</span>}>
         <Suspense fallback={null}>
-          <CameraRig reduced={reduced} paused={traveling || hovered !== null} controls={controls} flight={flight} onSceneArrival={setSceneView} onTravelChange={setTraveling} onBoundsChange={onBoundsChange} />
-          <ParticleField view={state.view} reduced={reduced} suppressed={suppressed} highlighted={hovered} onHover={highlight} />
-          <ConstellationLinks view={sceneView} highlighted={sceneView.level === 'universe' ? hovered : null} />
-          {!traveling && <MusicSystem view={sceneView} reduced={reduced} suppressed={suppressed} hovered={starHover} onHover={setStarHover} />}
-          <LabelProjection labels={labels} elements={elements} lines={lines} container={labelsContainer} flight={flight} onUnavailable={onUnavailable} onReady={() => setReady(true)} />
+          <CameraRig tourScene={tourScene} entryFrom={entryFrom} bookmark={bookmark} reduced={reduced} paused={isRecap || traveling || hovered !== null} controls={controls} flight={flight} onViewChange={setSceneView} onTravelChange={setTraveling} onBoundsChange={onBoundsChange} />
+          <ParticleField showSurroundings={transferring && !reduced} view={entryView ? sceneView : state.view} reduced={reduced} opening={tourScene?.cinematic === 'opening'} recap={recap} recapTraces={recapTraces} flight={flight} suppressed={suppressed} highlighted={hovered} onHover={highlight} />
+          {!isRecap && (tourScene?.cinematic !== 'opening' || !traveling) &&
+            <ConstellationLinks view={sceneView} highlighted={sceneView.level === 'universe' ? hovered : null} />}
+          {(!traveling || entryView && sceneView.level === 'system') && <MusicSystem view={sceneView} reduced={reduced} suppressed={suppressed} hovered={starHover} onHover={setStarHover} />}
+          <LabelProjection labels={labels} elements={elements} lines={lines} container={labelsContainer} flight={flight} onUnavailable={onUnavailable} onReady={() => setReady(true)} annotationPosition={annotationPosition} annotationAnchor={annotationAnchor} />
         </Suspense>
       </Canvas>
     </CanvasBoundary>
+    {!reduced && Boolean(recap?.regions.length) && <svg ref={recapTraces} className={styles.recapTraces} aria-hidden="true">
+      {recap?.regions.map(region => <path key={region.id} data-recap-trace={region.id} pathLength={1} />)}
+    </svg>}
+    {annotationPosition && <span key={spaceId} ref={annotationAnchor} data-tour-space={spaceId} className={styles.tourPoint} aria-hidden="true" />}
     {!ready && <div className={styles.loadingStars} role="status"><i />GATHERING THE STARS</div>}
     <div ref={labelsContainer} className={styles.labels} style={{ opacity: 0 }}><svg className={styles.labelLines} aria-hidden="true">{labels.filter(l => !l.track).map(label => <line key={label.id} data-highlighted={hovered === label.id} ref={element => { if (element) lines.current.set(label.id, element); else lines.current.delete(label.id) }} />)}</svg>{labels.map(label => <button key={label.id}
       ref={element => { if (element) elements.current.set(label.id, element); else elements.current.delete(label.id) }}
       className={!label.track ? `${styles.marker} ${label.visited ? styles.visitedMarker : ''}` : `liquidGlass ${styles.trackCardLabel}`}
       onClick={label.navigate} onPointerEnter={() => highlight(label.id)} onPointerLeave={() => highlight(null)} onFocus={() => highlight(label.id, true)} onBlur={() => highlight(null)}
-      data-highlighted={hovered === label.id} title={label.name}
+      data-scene-label={label.id} data-highlighted={hovered === label.id} title={label.name}
       style={label.color ? { color: hovered === label.id ? label.color : sceneView.level === 'universe' ? '#aeb5c2' : `color-mix(in srgb, ${label.color} 30%, #e3e9f7)` } : undefined}>
       {label.track ? <><strong>{label.name}</strong><span>{label.artist}</span><small>{label.detail}</small></> : <><span className={styles.markerName}>{label.name}</span><span className="srOnly">{label.detail}{label.visited ? ' · 발견됨' : ''}</span></>}
     </button>)}</div>
